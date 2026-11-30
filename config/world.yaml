@@ -5,6 +5,11 @@
 # px4: {enabled: true, autolaunch: true, model: gazebo-classic_iris}
 world_name: "empty"
 
+origin:
+    latitude: 40.4405287
+    longitude: -3.6898277
+    altitude: 100.0
+
 px4:
   enabled: true
   autolaunch: true
@@ -12,17 +17,18 @@ px4:
 
 simulation:
   physics_device: cuda
-  physics_threads: -1
-  render_quality: current
-  direct_tensors: false
+  physics_threads: 0
   physics_hz: 250
-  render_hz: 20
+  render_hz: 25
+  direct_tensors: true
+  render_quality: fast
   profile: false
 
-origin: 
-    latitude: 40.4405287
-    longitude: -3.6898277
-    altitude: 100.0
+  sensor_rates:
+    imu: 250
+    magnetometer: 50
+    barometer: 50
+    gps: 10
 
 drones:
   - model_type: "quadrotor_base"
@@ -46,7 +52,16 @@ drones:
           model_type: "hd_camera"
           model_name: "camera"
           config:
-            frequency: 10
+            frequency: 25
             resolution: [640, 480]
             depth: false
             ros_only: true
+      - model_type: camera
+        model_name: camera_nadir
+        config:
+          orientation: [0.0, -90.0, 0.0]
+          frequency: 25
+          resolution: [640, 480]
+          clipping_range: [0.05, 2000.0]
+          depth: false
+          #ros_only: true

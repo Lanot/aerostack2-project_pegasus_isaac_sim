@@ -5,6 +5,11 @@
 # px4: {enabled: true, autolaunch: true, model: gazebo-classic_iris}
 world_name: "empty"
 
+origin:
+    latitude: 40.337494
+    longitude: -3.883197
+    altitude: 100.0
+
 px4:
   enabled: true
   autolaunch: true
@@ -17,11 +22,6 @@ simulation:
   direct_tensors: false
   physics_hz: 250
   render_hz: 20
-
-origin: 
-    latitude: 40.337494
-    longitude: -3.883197
-    altitude: 100.0
 
 drones:
 
