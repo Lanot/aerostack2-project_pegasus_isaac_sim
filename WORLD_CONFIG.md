@@ -14,8 +14,8 @@ instead of passing `--position`. `rpy` is optional and uses radians.
 world_name: empty
 # world_usd: /absolute/path/to/world.usda
 origin:
-  latitude: 50.55
-  longitude: 30.22
+  latitude: 40.4405287
+  longitude: -3.6898277
   altitude: 100.0
 scene_camera_view:               # optional; follow_camera takes precedence
   eye: [8.0, 8.0, 6.0]
@@ -299,7 +299,7 @@ without ROS publishers because camera rendering still uses the same API.
 
 ## Stream a ROS camera to QGroundControl over UDP
 
-The relay `scripts/stream_video_udp.py` runs outside Isaac Sim using system Python
+The relay `scripts/video/stream_video_udp.py` runs outside Isaac Sim using system Python
 with ROS sourced. It subscribes with sensor-data QoS, encodes H.264 with x264,
 and sends RTP payload type 96 over UDP. It uses wall-clock timestamps, drops
 frames under load and limits the send rate; it cannot create new camera frames
@@ -321,7 +321,7 @@ and `ROS_DOMAIN_ID` as the simulator. Then run:
 source /opt/ros/jazzy/setup.bash
 source ~/workspaces/aerostack2_ws/install/setup.bash
 export ROS_DOMAIN_ID=10
-python3 scripts/stream_video_udp.py \
+python3 scripts/video/stream_video_udp.py \
   --topic /drone0/camera/color/image_raw --host 127.0.0.1 --port 5600
 ```
 
@@ -336,7 +336,7 @@ Select the corresponding port manually in QGC; these independent UDP feeds do
 not automatically follow the selected vehicle or advertise MAVLink cameras.
 The depth topic is not suitable for this color-video relay.
 
-## Automatically relay configured cameras
+## Configure video relays per drone
 
 `launch_as2.bash --video-relay` enables camera relays; it is off by default.
 The project is an `ament_python` package. Its relay implementation lives in
@@ -356,7 +356,44 @@ bash launch_as2.bash --config config/custom_world_swarm.yaml -x \
 
 Add `--video-relay-host 192.168.1.20` for QGC on another computer; the default
 is 127.0.0.1. With `-s`, relays still start for a simulator running separately.
-Only the drones selected by `-n` get relay processes. All camera payloads
+Only the drones selected by `-n` get relay processes. Configure each drone with
+`video_relays`:
+
+```yaml
+drones:
+  - model_name: drone0
+    video_relays:
+      - name: vio_debug
+        topic: vio/debug_image
+        # port: 6000  # Optional; otherwise allocated from this drone's block.
+
+  - model_name: drone1
+    video_relays: []
+
+  - model_name: drone2
+    # Omit video_relays to discover this drone's camera payloads.
+    payload:
+      - model_type: camera
+        model_name: front
+```
+
+An explicit list replaces camera discovery. An empty list disables relays for
+that drone. Omission keeps the existing camera discovery behavior. The global
+`--video-relay` flag is still required.
+
+Topics must be relative ROS paths without a leading slash. The drone's
+`model_name` is added automatically: `vio/debug_image` above becomes
+`/drone0/vio/debug_image`. Explicit streams use the drone name even when
+`sensor_namespace` is overridden. They can receive images from another ROS
+package without camera payloads or Isaac's ROS image bridge enabled. Publishers
+must provide `sensor_msgs/msg/Image`; compressed image topics are not supported.
+Each stream requires a unique ROS-compatible `name` within its drone.
+
+Optional `port` values must be integers from 1 to 65535 and unique across the
+world. Explicit ports are reserved first; streams without a port take the next
+free slot in their drone's ten-port block. Allocation fails if that block is full.
+
+With discovery enabled, all camera payloads
 (`camera`, `hd_camera`, `monocular_camera`), including nested gimbal cameras,
 are discovered in YAML order; GPS and LiDAR do not consume video ports.
 
@@ -381,7 +418,7 @@ ros2 run project_pegasus_isaac_sim stream_video_udp.py \
   --ros-args -r __node:=video_relay_front -r __ns:=/drone1
 ```
 
-The image namespace follows `sensor_namespace` when overridden, and each process
+For discovered cameras, the image namespace follows `sensor_namespace` when overridden. Each process
 has a unique ROS node name. A `video_relay` window in each drone's tmux session
 holds one pane per camera and follows the session's stop/detach lifecycle.
 The original launch console prints warning-level routing lines such as:

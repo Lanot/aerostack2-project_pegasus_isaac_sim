@@ -233,7 +233,7 @@ for namespace in "${drone_namespaces[@]}"; do
         --output "$run_dir/$namespace.yaml"
 
     if [[ "$video_relay" == "true" ]]; then
-        python3 scripts/video_relay_config.py --config "$simulation_config" \
+        python3 scripts/video/video_relay_config.py --config "$simulation_config" \
             --drone "$namespace" --host "$video_relay_host" \
             --output "$run_dir/$namespace.video.json"
     fi

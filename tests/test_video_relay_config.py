@@ -12,7 +12,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
-from video_relay_config import video_relays
+from video.video_relay_config import video_relays
 from world_config import load_world
 
 
@@ -128,9 +128,87 @@ class RelayConfigTests(unittest.TestCase):
             config = root / 'world.yaml'
             config.write_text('drones: [{model_name: drone0}]\n')
             output = root / 'relays.json'
-            result = subprocess.run([sys.executable, str(ROOT / 'scripts/video_relay_config.py'),
+            result = subprocess.run([sys.executable, str(ROOT / 'scripts/video/video_relay_config.py'),
                 '--config', str(config), '--drone', 'drone0', '--output', str(output)],
                 capture_output=True, text=True)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(output.read_text()), [])
             self.assertIn('no camera payloads; no relays started', result.stderr)
+
+
+    def test_explicit_topics_and_disabled_drone_in_mixed_swarm(self):
+        world = self.world([
+            {'model_name': 'drone0', 'payload': [camera('front')], 'video_relays': []},
+            {'model_name': 'drone1', 'sensor_namespace': 'sensors/one',
+             'video_relays': [{'name': 'vio', 'topic': 'vio/debug_image'}]},
+            {'model_name': 'drone2', 'payload': [camera('rear')]},
+        ])
+        routes = video_relays(world)
+        self.assertEqual([r['topic'] for r in routes],
+                         ['/drone1/vio/debug_image', '/drone2/rear/color/image_raw'])
+        self.assertEqual([r['port'] for r in routes], [5610, 5620])
+        self.assertEqual(routes[0]['name'], 'vio')
+
+    def test_external_stream_does_not_require_simulator_image_bridge(self):
+        world = self.world([{'model_name': 'drone0', 'video_relays': [
+            {'name': 'processed', 'topic': 'vio/image', 'port': 6000}]}],
+            ros2=False, ros2_graphical_sensors=False)
+        self.assertEqual(video_relays(world)[0]['topic'], '/drone0/vio/image')
+        self.assertEqual(video_relays(world)[0]['port'], 6000)
+
+    def test_manual_ports_reserved_before_automatic_ports(self):
+        drones = [
+            {'model_name': 'drone0', 'video_relays': [{'name': 'auto', 'topic': 'image'}]},
+            {'model_name': 'drone1', 'video_relays': [{'name': 'manual', 'topic': 'image', 'port': 5600}]},
+        ]
+        for order in (drones, list(reversed(drones))):
+            routes = video_relays(self.world(order))
+            self.assertEqual({r['name']: r['port'] for r in routes}, {'auto': 5601, 'manual': 5600})
+        drones[0]['video_relays'][0]['port'] = 5600
+        with self.assertRaisesRegex(ValueError, 'collision'):
+            video_relays(self.world(drones))
+
+    def test_invalid_explicit_settings_fail_during_world_loading(self):
+        invalid = [None, False, {}, [None], [{}],
+            [{'name': 'bad/name', 'topic': 'image'}],
+            [{'name': 'vio', 'topic': topic} for topic in ['image', 'other']],
+        ]
+        invalid += [[{'name': 'vio', 'topic': topic}] for topic in
+                    ['/drone0/image', '', 'vio//image', 'image/', 'bad topic', None]]
+        invalid += [[{'name': 'vio', 'topic': 'image', 'port': port}]
+                    for port in [True, 0, 65536, '5600', None]]
+        invalid += [[{'name': 'vio', 'topic': 'image', 'typo': True}]]
+        for streams in invalid:
+            with self.subTest(streams=streams), self.assertRaises(ValueError):
+                self.world([{'model_name': 'drone0', 'video_relays': streams}])
+
+    def test_explicit_plan_and_disabled_plan_reach_tmux_template(self):
+        if not shutil.which('ruby'):
+            self.skipTest('Ruby is required for the tmuxinator template')
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            config = root / 'world.yaml'
+            config.write_text(yaml.safe_dump({'drones': [
+                {'model_name': 'drone0', 'video_relays': []},
+                {'model_name': 'drone1', 'video_relays': [{'name': 'vio', 'topic': 'vio/image'}]},
+            ]}))
+            for name in ['drone0', 'drone1']:
+                output = root / (name + '.json')
+                result = subprocess.run([sys.executable, str(ROOT / 'scripts/video/video_relay_config.py'),
+                    '--config', str(config), '--drone', name, '--output', str(output)],
+                    capture_output=True, text=True, check=True)
+                settings = {'drone_namespace': name, 'video_relay': 'true',
+                            'video_relay_config_file': str(output)}
+                ruby = ('require "erb"; require "json"; @settings=JSON.parse(ARGV[1]); '
+                        'puts ERB.new(File.read(ARGV[0]), trim_mode: "-").result(binding)')
+                rendered = subprocess.run(['ruby', '-e', ruby, str(ROOT / 'tmuxinator/aerostack2.yaml'),
+                    json.dumps(settings)], capture_output=True, text=True, check=True).stdout
+                windows = yaml.safe_load(rendered)['windows']
+                relays = [w['video_relay'] for w in windows if 'video_relay' in w]
+                if name == 'drone0':
+                    self.assertEqual(relays, [])
+                    self.assertIn('video_relays is empty', result.stderr)
+                else:
+                    self.assertEqual(len(relays), 1)
+                    self.assertIn('--topic /drone1/vio/image', relays[0]['panes'][0])
+                    self.assertIn('__node:=video_relay_vio', relays[0]['panes'][0])

@@ -16,7 +16,7 @@ the ground station. `launch_as2.bash` starts the simulator by default (like the
 Gazebo project); use `-s` when it is already running. The default single drone is
 now **drone0**. The older single-drone instructions below are retained as history.
 
-The optional `--video-relay` flag starts ROS video relays for cameras declared in
+The optional `--video-relay` flag starts ROS video relays for per-drone streams or cameras declared in
 the selected world. See [WORLD_CONFIG.md](WORLD_CONFIG.md) for the one-time package
 build, automatic per-drone UDP port allocation and console routing warnings.
 
@@ -394,7 +394,7 @@ killall px4
 
 ### Video Relay from ROS2 to QGC via UDP
 ```
-python3 scripts/stream_video_udp.py \
+python3 scripts/video/stream_video_udp.py \
   --topic /drone0/camera/color/image_raw \
   --host 127.0.0.1 \
   --port 5600

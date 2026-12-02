@@ -51,7 +51,7 @@ windows:
       layout: tiled
       panes:
       <% video_routes.each do |route| %>
-        - ros2 run project_pegasus_isaac_sim stream_video_udp.py --topic <%= route["topic"].shellescape %> --host <%= route["host"].shellescape %> --port <%= route["port"] %> --ros-args -r __node:=video_relay_<%= route["camera"] %> -r __ns:=/<%= route["drone"] %>
+        - ros2 run project_pegasus_isaac_sim stream_video_udp.py --topic <%= route["topic"].shellescape %> --host <%= route["host"].shellescape %> --port <%= route["port"] %> --ros-args -r __node:=video_relay_<%= route.fetch("name", route["camera"]) %> -r __ns:=/<%= route["drone"] %>
       <% end %>
   <% end %>
 
