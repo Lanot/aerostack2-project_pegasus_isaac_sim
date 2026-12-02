@@ -60,6 +60,14 @@ The entrypoint delegates to `scripts/isaacsim_app.py`, which loads
 `scripts/isaacsim_scene.py` after Kit and extension startup; a following camera selected
 through YAML or `--follow-camera` tracks live Pegasus physics state.
 
+PX4-specific Python code is grouped under `scripts/autopilot/px4/`:
+`cli.py` handles launch options and binary checks, `config.py` validates PX4
+world settings and instances, `runtime.py` builds vehicle backends, and
+`backend.py` isolates each process's DDS namespace/environment. The launcher,
+world reader and scene delegate to those modules. The old `scripts/px4_backend.py`
+is a compatibility import. Configuration modules stay usable before Kit starts;
+Pegasus backend imports remain deferred until PX4 is enabled at runtime.
+
 Prerequisites:
 
 - Isaac Sim 6.x with a working NVIDIA driver.

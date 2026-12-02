@@ -9,6 +9,7 @@ import warnings
 
 import yaml
 
+from autopilot.px4.config import validate_instance, validate_world_config as validate_px4_config
 from sensor_rates import validate_sensor_rates
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -66,16 +67,7 @@ def load_world(filename, overrides=None):
     if 'environment' in result and not isinstance(result['environment'], str):
         raise ValueError('environment must be a string')
 
-    px4 = result.setdefault('px4', {})
-    if not isinstance(px4, dict):
-        raise ValueError('px4 must be a mapping')
-    for key in ('enabled', 'autolaunch', 'enable_lockstep'):
-        px4.setdefault(key, True)
-        if not isinstance(px4[key], bool):
-            raise ValueError(f'px4.{key} must be a boolean')
-    px4.setdefault('model', 'gazebo-classic_iris')
-    if not isinstance(px4['model'], str) or not px4['model']:
-        raise ValueError('px4.model must be a nonempty string')
+    validate_px4_config(result)
 
     simulation = result.setdefault('simulation', {})
     if not isinstance(simulation, dict):
@@ -178,14 +170,8 @@ def load_world(filename, overrides=None):
         if name in names:
             raise ValueError(f'Duplicate drone name: {name}')
 
-        instance = drone.get('instance', index)
-        if isinstance(instance, bool) or not isinstance(instance, int) or not 0 <= instance <= 254:
-            raise ValueError(f'{name}.instance must be an integer in 0..254')
-        if instance in instances:
-            raise ValueError(f'Duplicate PX4 instance: {instance}')
-
+        instance = validate_instance(drone.get('instance', index), name, instances)
         names.add(name)
-        instances.add(instance)
 
         drone['instance'] = instance
         drone['xyz'] = vector(drone.get('xyz', [0, 0, 0.07]), name + '.xyz')

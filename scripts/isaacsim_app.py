@@ -15,6 +15,11 @@ from pathlib import Path
 
 import yaml
 
+from autopilot.px4.cli import (
+    add_arguments as add_px4_arguments,
+    configure_arguments as configure_px4_arguments,
+    validate_launch as validate_px4_launch,
+)
 from callback_profiler import CallbackProfiler
 from simulation_performance import SimulationPerformance
 from world_config import (PROJECT_ROOT, add_simulation_arguments, load_world,
@@ -25,8 +30,7 @@ from simulation_settings import apply_simulation_settings
 def parse_arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
 
-    parser.add_argument('--px4-dir', '--px4_dir', dest='px4_dir',
-                        default=os.environ.get('PX4_DIR', '~/PX4-Autopilot'))
+    add_px4_arguments(parser)
     parser.add_argument('--pegasus-dir', default=os.environ.get(
         'PEGASUS_SIMULATOR_DIR', '~/IsaacSim-Extensions/PegasusSimulator'))
 
@@ -75,9 +79,7 @@ def parse_arguments(argv=None):
     args.follow_camera = world['follow_camera']
     args.follow_drone = world.get('follow_drone', world['drones'][0]['model_name'])
 
-    args.no_px4 = not world['px4']['enabled']
-    args.no_px4_autolaunch = not world['px4']['autolaunch']
-    args.px4_model = world['px4']['model']
+    configure_px4_arguments(args, world)
 
     args.no_ros2 = not world['ros2']
 
@@ -92,12 +94,7 @@ def parse_arguments(argv=None):
 
     if not (args.pegasus_dir / 'extensions/pegasus.simulator/config/extension.toml').is_file():
         parser.error(f'Pegasus extension not found under {args.pegasus_dir}/extensions')
-    args.px4_dir = Path(args.px4_dir).expanduser().resolve()
-
-    if not args.no_px4 and not args.no_px4_autolaunch:
-        binary = args.px4_dir / 'build/px4_sitl_default/bin/px4'
-        if not binary.is_file():
-            parser.error(f'Build PX4 SITL first: missing {binary}')
+    validate_px4_launch(args, parser)
 
     return args
 
