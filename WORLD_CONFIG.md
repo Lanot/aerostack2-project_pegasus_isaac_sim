@@ -299,17 +299,17 @@ without ROS publishers because camera rendering still uses the same API.
 
 ## Stream a ROS camera to QGroundControl over UDP
 
-The relay `scripts/video/stream_video_udp.py` runs outside Isaac Sim using system Python
+The standalone C++ `video_relay` ROS 2 package runs outside Isaac Sim
 with ROS sourced. It subscribes with sensor-data QoS, encodes H.264 with x264,
 and sends RTP payload type 96 over UDP. It uses wall-clock timestamps, drops
 frames under load and limits the send rate; it cannot create new camera frames
 when the simulator is slow. The software encoder adds CPU load, so defaults are
-640x360 at up to 10 FPS and 1500 kbit/s. No cv_bridge or OpenCV is required.
+640x480 at up to 10 FPS and 1500 kbit/s. No cv_bridge or OpenCV is required.
 
 Install dependencies if missing:
 
 ```bash
-sudo apt install python3-gi gir1.2-gstreamer-1.0 gstreamer1.0-tools \
+sudo apt install libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev gstreamer1.0-tools \
   gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
   gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly
 ```
@@ -321,8 +321,8 @@ and `ROS_DOMAIN_ID` as the simulator. Then run:
 source /opt/ros/jazzy/setup.bash
 source ~/workspaces/aerostack2_ws/install/setup.bash
 export ROS_DOMAIN_ID=10
-python3 scripts/video/stream_video_udp.py \
-  --topic /drone0/camera/color/image_raw --host 127.0.0.1 --port 5600
+ros2 run video_relay video_relay --ros-args \
+  -p topic:=/drone0/camera/color/image_raw -p host:=127.0.0.1 -p port:=5600
 ```
 
 In QGC Video settings choose `UDP h.264` and port 5600 (or UDP URL
@@ -339,15 +339,15 @@ The depth topic is not suitable for this color-video relay.
 ## Configure video relays per drone
 
 `launch_as2.bash --video-relay` enables camera relays; it is off by default.
-The project is an `ament_python` package. Its relay implementation lives in
-`project_pegasus_isaac_sim/stream_video_udp.py` and is installed with setuptools
-console entry points. The source-tree script remains a compatibility wrapper.
+The standalone `video_relay` package uses `ament_cmake` and a C++ relay node.
+Pegasus resolves its own per-drone YAML settings and starts one C++ process per
+stream using ROS parameters.
 Build it once and source the workspace before enabling the flag:
 
 ```bash
 cd ~/workspaces/aerostack2_ws
 source /opt/ros/jazzy/setup.bash
-colcon build --symlink-install --packages-select project_pegasus_isaac_sim
+colcon build --symlink-install --packages-select video_relay
 source install/setup.bash
 cd src/project_pegasus_isaac_sim
 bash launch_as2.bash --config config/custom_world_swarm.yaml -x \
@@ -413,9 +413,9 @@ Drones without cameras print a warning and get no relay panes.
 Each relay runs as, for example:
 
 ```bash
-ros2 run project_pegasus_isaac_sim stream_video_udp.py \
-  --topic /drone1/front/color/image_raw --host 127.0.0.1 --port 5610 \
-  --ros-args -r __node:=video_relay_front -r __ns:=/drone1
+ros2 run video_relay video_relay --ros-args \
+  -p topic:=/drone1/front/color/image_raw -p host:=127.0.0.1 -p port:=5610 \
+  -r __node:=video_relay_front -r __ns:=/drone1
 ```
 
 For discovered cameras, the image namespace follows `sensor_namespace` when overridden. Each process
@@ -431,18 +431,18 @@ The original launch console prints warning-level routing lines such as:
 
 The relay itself also emits a ROS warning with its topic and destination at startup.
 These UDP feeds do not automatically switch when QGC's active drone changes;
-select the desired port in QGC. Relays retain the lightweight 640x360/10 FPS
+select the desired port in QGC. Relays retain the lightweight 640x480/10 FPS
 software-encoding defaults, so enabling many cameras increases CPU/network load.
 
 The canonical Python ROS entry point is:
 
 ```bash
-ros2 run project_pegasus_isaac_sim stream_video_udp --help
+ros2 run video_relay video_relay --ros-args -p topic:=/drone0/camera/color/image_raw
 ```
 
-The `stream_video_udp.py` console alias remains supported by existing launchers.
-The package uses `setup.py`, `setup.cfg`, an ament resource marker and an
-`ament_python` export in `package.xml`; no CMake project is required.
+The Pegasus launcher starts one `ros2 run video_relay video_relay` process per
+stream and supplies its topic, destination and node namespace through ROS arguments.
+The standalone package contains only the C++ relay runtime.
 
 ## Identify the simulation bottleneck
 

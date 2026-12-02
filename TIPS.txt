@@ -15,7 +15,7 @@ tmux attach -t drone0
 tmux attach -t drone1
 tmux attach -t drone2
 
-ros2 run project_pegasus_isaac_sim stream_video_udp --help
+ros2 run video_relay video_relay --ros-args -p topic:=/drone0/camera/color/image_raw
 
 
 ./launch_isaacsim.bash --follow-camera

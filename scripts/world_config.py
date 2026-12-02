@@ -11,7 +11,6 @@ import yaml
 
 from autopilot.px4.config import validate_instance, validate_world_config as validate_px4_config
 from sensor_rates import validate_sensor_rates
-from video.video_relay_settings import validate_video_relays
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -175,7 +174,6 @@ def load_world(filename, overrides=None):
         names.add(name)
 
         drone['instance'] = instance
-        validate_video_relays(drone)
         drone['xyz'] = vector(drone.get('xyz', [0, 0, 0.07]), name + '.xyz')
         drone['rpy'] = vector(drone.get('rpy', [0, 0, 0]), name + '.rpy')
 

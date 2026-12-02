@@ -394,8 +394,8 @@ killall px4
 
 ### Video Relay from ROS2 to QGC via UDP
 ```
-python3 scripts/video/stream_video_udp.py \
-  --topic /drone0/camera/color/image_raw \
-  --host 127.0.0.1 \
-  --port 5600
+ros2 run video_relay video_relay --ros-args \
+  -p topic:=/drone0/camera/color/image_raw \
+  -p host:=127.0.0.1 \
+  -p port:=5600
 ```

@@ -204,8 +204,8 @@ esac
 
 # ROS relays run through the package installed in this sourced workspace.
 if [[ "$video_relay" == "true" ]]; then
-    if ! command -v ros2 >/dev/null || ! ros2 pkg prefix project_pegasus_isaac_sim >/dev/null 2>&1; then
-        echo "[ERROR] [video-relay] Build project_pegasus_isaac_sim with colcon and source install/setup.bash first." >&2
+    if ! command -v ros2 >/dev/null || ! ros2 pkg prefix video_relay >/dev/null 2>&1; then
+        echo "[ERROR] [video-relay] Build video_relay with colcon and source install/setup.bash first." >&2
         exit 2
     fi
 fi
@@ -233,7 +233,7 @@ for namespace in "${drone_namespaces[@]}"; do
         --output "$run_dir/$namespace.yaml"
 
     if [[ "$video_relay" == "true" ]]; then
-        python3 scripts/video/video_relay_config.py --config "$simulation_config" \
+        python3 scripts/video/config.py --config "$simulation_config" \
             --drone "$namespace" --host "$video_relay_host" \
             --output "$run_dir/$namespace.video.json"
     fi

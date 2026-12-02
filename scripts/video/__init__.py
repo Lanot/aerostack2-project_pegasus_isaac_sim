@@ -1,3 +1,3 @@
 # Copyright {YEAR} {COMPANY}
 # {LICENSE}
-"""Video relay planning and source-tree entry points."""
+"""Pegasus world-to-relay launch configuration."""
