@@ -14,4 +14,5 @@ fi
 set -a
 source "$px4_tuning_file"
 set +a
+export PEGASUS_PX4_ENV_FILE_APPLIED="$(realpath -- "$px4_tuning_file")"
 exec "$@"

@@ -11,8 +11,16 @@ origin:
     altitude: 100.0
 
 px4:
+  env_file: config/px4/quad.common.env
   enabled: true
   autolaunch: true
+  enable_lockstep: false
+
+ardupilot:
+  param_file: config/ardupilot/quad.common.parm
+  enabled: true
+  autolaunch: true
+  model: gazebo-iris
   enable_lockstep: false
 
 simulation:

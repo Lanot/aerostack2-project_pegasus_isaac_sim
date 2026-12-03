@@ -620,10 +620,10 @@ Pass a Bash environment file to the AS2 launcher:
 
 ```bash
 ./launch_as2.bash -x --no-attach --config config/custom_world.yaml \
-  --px4-env-file config/px4.common.env
+  --px4-env-file config/px4/quad.common.env
 ```
 
-Example `config/px4/px4.common.env`:
+Example `config/px4/quad.common.env`:
 
 ```bash
 # PX4 SITL startup reads PX4_PARAM_<parameter name>.
@@ -649,3 +649,161 @@ Omitting the option preserves existing launch behavior. It cannot be combined
 with `-s`/`--no-simulation`, and it does not configure externally launched PX4.
 This loads PX4 environment assignments, not ArduPilot `.parm` or QGC `.params`
 file formats. No firmware rebuild is required for tuning environment changes.
+
+
+## Select the simulator autopilot
+
+`--autopilot` accepts `px4` (default) or `ardupilot`. The simulator chooses the
+corresponding Pegasus backend; it never starts PX4 when ArduPilot is selected.
+Both separated and equals-style arguments work:
+
+```bash
+bash launch_isaacsim.bash --autopilot=px4 --px4_dir /path/to/PX4-Autopilot
+bash launch_isaacsim.bash --autopilot=ardupilot --ardupilot_dir /path/to/ardupilot
+```
+
+`--px4-dir`/`--px4_dir` default to `PX4_DIR`, falling back to `~/PX4-Autopilot`.
+`--ardupilot-dir`/`--ardupilot_dir` default to `ARDUPILOT_DIR`, falling back to
+`~/ardupilot`. An explicit directory overrides its environment variable. These
+options also work with `launch_as2.bash`, which forwards the resolved directories
+to its simulator pane instead of relying on the tmux server's environment.
+
+ArduPilot uses the installed Pegasus `ArduPilotMavlinkBackend`. World settings can coexist with the `px4` section:
+
+```yaml
+ardupilot:
+  enabled: true
+  autolaunch: true
+  model: gazebo-iris
+  enable_lockstep: false
+```
+
+Autolaunch checks for `Tools/autotest/sim_vehicle.py` and
+`build/sitl/bin/arducopter` in the selected checkout before starting Kit. Set
+`ardupilot.autolaunch: false` for externally started SITL, or
+`ardupilot.enabled: false` for no autopilot backend. `--print-config` supports
+both choices without requiring the SITL build or Isaac Sim.
+
+The selector configures the simulator backend. The existing AS2 Pixhawk platform,
+PX4 DDS routing and `-x` agent integration are unchanged; ArduPilot flight through
+AS2 requires configuring the appropriate AS2 platform separately. PX4 tuning
+files (`--px4-env-file`) are accepted only with `--autopilot=px4`.
+
+
+## Autopilot-specific tuning files
+
+PX4 consumes a trusted Bash `.env` file. ArduPilot consumes a `.parm` defaults
+file passed to `sim_vehicle.py --add-param-file`; it is never sourced as shell.
+
+```bash
+bash launch_as2.bash --autopilot=px4 --px4-env-file config/px4/quad.common.env
+bash launch_as2.bash --autopilot=ardupilot --config /path/to/ardupilot_world.yaml --ardupilot-param-file config/ardupilot/quad.common.parm
+bash launch_isaacsim.bash --autopilot=ardupilot --config /path/to/ardupilot_world.yaml --ardupilot-param-file config/ardupilot/quad.common.parm
+```
+
+`--px4_env_file` and `--ardupilot_param_file` are aliases; separate-value and
+`--option=FILE` forms work. Each option requires its matching autopilot. Files
+must exist and be readable. PX4 files additionally undergo Bash syntax checking.
+ArduPilot interprets its parameter file using its own SITL parser. The obsolete
+`--ardupilot-env-file` option has been removed.
+
+The AS2 launcher resolves relative paths against the project directory and passes
+absolute paths into tmux. The direct simulator launcher resolves relative paths
+against the caller's current directory. Files are optional and are applied only
+when explicitly supplied. AS2 rejects both tuning options with `-s`/`--no-simulation`.
+ArduPilot parameter files require `ardupilot.enabled: true` and
+`ardupilot.autolaunch: true`; with external SITL, pass `--add-param-file` to your
+own `sim_vehicle.py` command instead.
+
+PX4 environment assignments are exported only in the simulator pane. Each
+ArduPilot instance receives the same additional `.parm` defaults alongside the
+standard defaults for its selected frame. The project-local adapter preserves
+Pegasus's instance IDs, JSON model, temporary SITL state directory and resolved
+home location; the installed Pegasus extension is unchanged.
+
+
+## Select the active world autopilot
+
+A world YAML can contain both `px4:` and `ardupilot:`. `--autopilot=px4`
+(the default) uses only `px4:`; `--autopilot=ardupilot` uses only `ardupilot:`.
+Only the selected section is validated, populated with defaults and used to
+resolve tuning files. The inactive section is preserved without validation or
+file access, and its backend is never started. A missing active section gets
+that autopilot's defaults.
+
+```yaml
+px4:
+  enabled: true
+  autolaunch: true
+  env_file: config/px4/quad.common.env
+ardupilot:
+  enabled: true
+  autolaunch: true
+  param_file: config/ardupilot/quad.common.parm
+```
+
+Use the same world with either `--autopilot=px4` or `--autopilot=ardupilot`.
+Explicit tuning-file flags must still match the selected autopilot.
+
+
+## Tuning files in the world YAML
+
+Each autopilot section can name its tuning file directly. Both sections may
+coexist; only the CLI-selected one is applied:
+
+```yaml
+px4:
+  env_file: config/px4/quad.common.env
+  enabled: true
+  autolaunch: true
+```
+
+```yaml
+ardupilot:
+  param_file: config/ardupilot/quad.common.parm
+  enabled: true
+  autolaunch: true
+```
+
+Both fields are optional nonempty path strings. Relative YAML paths resolve
+against this project's root directory; absolute paths and `~` are also supported.
+Effective world YAML stores absolute paths so moving it to `/tmp` preserves
+file references. A supplied `--px4-env-file` or `--ardupilot-param-file` overrides
+the corresponding YAML value.
+
+Both shell launchers read these settings automatically. Direct Python simulator
+launches also apply the PX4 environment before Kit starts and pass ArduPilot
+parameters to SITL. PX4 exports are applied once when launched through tmux.
+With `launch_as2.bash -s`, YAML tuning files are ignored because the simulator
+is already running; explicitly supplied tuning file flags still require launching
+it. ArduPilot `param_file` requires enabled, automatically launched SITL.
+
+
+## ArduPilot localhost MAVLink routing
+
+SITL's MAVProxy sends two explicit UDP outputs:
+
+- Pegasus: `udpout:127.0.0.1:<14600 + 10 * instance>`; the matching backend
+  listens on `udpin:127.0.0.1:<same port>`.
+- QGroundControl: `udpout:127.0.0.1:14550` for all vehicles.
+
+`--no-extra-ports` disables sim_vehicle.py's automatic duplicate output.
+Pegasus does not bind QGC's port 14550. This avoids competing localhost receivers
+and applies with or without an additional `.parm` file. JSON physics traffic
+remains on Pegasus's separate `9002 + 10 * instance` ports.
+For externally launched SITL, add the corresponding Pegasus output yourself,
+for example `--out udpout:127.0.0.1:14600` for instance 0, as well as the QGC
+output. Restart the simulator/SITL after changing this routing.
+
+
+## Stop ArduPilot windows
+
+Run `./stop.bash` (or its `./stop.sh` alias). It closes project-owned ArduPilot,
+MAVProxy console/map and xterm windows as well as the existing tmux sessions.
+New SITL launches carry project/instance ownership tags and a temporary-directory
+marker so detached GUI processes remain identifiable. Older launches using a
+parameter file inside this project are recognized through their sim_vehicle
+command and shared SITL working directory. Cleanup escalates from interrupt to
+terminate and kill only for matching processes; unrelated ArduPilot sessions and
+the shared GNOME terminal server are excluded. Normal Pegasus backend shutdown
+uses the same per-instance cleanup.

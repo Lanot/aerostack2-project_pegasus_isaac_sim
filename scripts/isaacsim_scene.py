@@ -6,7 +6,7 @@ require unused extensions.
 """
 import math
 
-from autopilot.px4.runtime import create_backends as create_px4_backends
+from autopilot.runtime import create_backends as create_autopilot_backends
 
 from camera_timing import disable_python_camera_acquisition, set_camera_tick_rate
 from callback_profiler import profiled_vehicle_class, profile_backend
@@ -186,7 +186,7 @@ def spawn_vehicle(app, args, spec, following, context):
                            spec['model_name'])
     config.backends = []
 
-    config.backends.extend(create_px4_backends(args, spec))
+    config.backends.extend(create_autopilot_backends(args, spec))
 
     if not args.no_ros2:
         from isaacsim_ros2 import IsaacSim6ROS2Backend

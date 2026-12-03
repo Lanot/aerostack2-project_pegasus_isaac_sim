@@ -9,7 +9,9 @@ import warnings
 
 import yaml
 
-from autopilot.px4.config import validate_instance, validate_world_config as validate_px4_config
+from autopilot.px4.config import validate_instance
+from autopilot.config import validate_world_config as validate_autopilot_config
+from autopilot.files import resolve_tuning_files
 from sensor_rates import validate_sensor_rates
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -45,7 +47,7 @@ def vector(value, name, size=3):
     return [float(v) for v in value]
 
 
-def load_world(filename, overrides=None):
+def load_world(filename, overrides=None, *, autopilot=None):
     path = Path(filename).expanduser().resolve()
     with path.open(encoding='utf-8') as stream:
         config = yaml.safe_load(stream)
@@ -67,7 +69,8 @@ def load_world(filename, overrides=None):
     if 'environment' in result and not isinstance(result['environment'], str):
         raise ValueError('environment must be a string')
 
-    validate_px4_config(result)
+    selected_autopilot = validate_autopilot_config(result, autopilot)
+    resolve_tuning_files(result, selected_autopilot)
 
     simulation = result.setdefault('simulation', {})
     if not isinstance(simulation, dict):
@@ -272,6 +275,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True)
     parser.add_argument('--names', action='store_true')
+    parser.add_argument('--autopilot', choices=('px4', 'ardupilot'))
     parser.add_argument('--platform-config')
     parser.add_argument('--base-config', default=str(PROJECT_ROOT / 'config/config.yaml'))
     parser.add_argument('--output')
@@ -281,7 +285,7 @@ def main():
     args = parser.parse_args()
 
     try:
-        world = load_world(args.config, simulation_overrides(args))
+        world = load_world(args.config, simulation_overrides(args), autopilot=args.autopilot)
         if args.effective_world:
             if not args.output:
                 parser.error('--output is required with --effective-world')

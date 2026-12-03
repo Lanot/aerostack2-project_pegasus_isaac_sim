@@ -15,11 +15,12 @@ from pathlib import Path
 
 import yaml
 
-from autopilot.px4.cli import (
-    add_arguments as add_px4_arguments,
-    configure_arguments as configure_px4_arguments,
-    validate_launch as validate_px4_launch,
+from autopilot.cli import (
+    add_arguments as add_autopilot_arguments,
+    configure_arguments as configure_autopilot_arguments,
+    validate_launch as validate_autopilot_launch,
 )
+from autopilot.files import apply_px4_environment
 from callback_profiler import CallbackProfiler
 from simulation_performance import SimulationPerformance
 from world_config import (PROJECT_ROOT, add_simulation_arguments, load_world,
@@ -30,7 +31,7 @@ from simulation_settings import apply_simulation_settings
 def parse_arguments(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
 
-    add_px4_arguments(parser)
+    add_autopilot_arguments(parser)
     parser.add_argument('--pegasus-dir', default=os.environ.get(
         'PEGASUS_SIMULATOR_DIR', '~/IsaacSim-Extensions/PegasusSimulator'))
 
@@ -56,7 +57,7 @@ def parse_arguments(argv=None):
     config_file = args.config or str(PROJECT_ROOT / 'config' / (
         'world_swarm.yaml' if args.swarm else 'world.yaml'))
     try:
-        args.world = load_world(config_file, simulation_overrides(args))
+        args.world = load_world(config_file, simulation_overrides(args), autopilot=args.autopilot)
         # Validate supported payloads before creating the simulator.
         for drone in args.world['drones']:
             drone['_payloads'] = payloads(drone)
@@ -79,7 +80,10 @@ def parse_arguments(argv=None):
     args.follow_camera = world['follow_camera']
     args.follow_drone = world.get('follow_drone', world['drones'][0]['model_name'])
 
-    configure_px4_arguments(args, world)
+    try:
+        configure_autopilot_arguments(args, world)
+    except ValueError as error:
+        parser.error(str(error))
 
     args.no_ros2 = not world['ros2']
 
@@ -94,7 +98,7 @@ def parse_arguments(argv=None):
 
     if not (args.pegasus_dir / 'extensions/pegasus.simulator/config/extension.toml').is_file():
         parser.error(f'Pegasus extension not found under {args.pegasus_dir}/extensions')
-    validate_px4_launch(args, parser)
+    validate_autopilot_launch(args, parser)
 
     return args
 
@@ -105,6 +109,9 @@ def main(argv=None):
     if args.print_config:
         print(json.dumps(args.world, indent=2))
         return
+
+    if not args.no_px4:
+        apply_px4_environment(getattr(args, 'px4_env_file', None))
 
     following = args.follow_camera
 

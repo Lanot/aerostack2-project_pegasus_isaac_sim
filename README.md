@@ -111,7 +111,10 @@ export PX4_DIR="$HOME/sim/PX4-Autopilot"
 ```
 
 All options: `python3 scripts/isaac_sim_run.py --help` (does not start Kit).
-The script also accepts the existing `--px4_dir` argument.
+The script accepts `--autopilot=px4` (default) or `--autopilot=ardupilot`.
+Use `--px4_dir` (default: env `PX4_DIR`) or `--ardupilot_dir` (default: env `ARDUPILOT_DIR`)
+to select the corresponding checkout. Hyphenated directory options are also
+supported. See [WORLD_CONFIG.md](WORLD_CONFIG.md#select-the-simulator-autopilot).
 
 In a second terminal, source your built AS2 and Pixhawk platform workspaces, then:
 
@@ -289,7 +292,11 @@ Open a terminal and launch Isaac Sim simulation:
 ```
 source /opt/ros/humble/setup.bash
 cd ~/workspace/project_pegasus_isaac_sim
-$ISAACSIM_PYTHON scripts/isaac_sim_run.py --px4_dir <root_to_px4>/PX4-Autopilot
+
+$ISAACSIM_PYTHON scripts/isaac_sim_run.py --autopilot=px4  --px4_dir <root_to_px4>/PX4-Autopilot
+# or
+$ISAACSIM_PYTHON scripts/isaac_sim_run.py --autopilot=ardupilot --ardupilot_dir <root_to_ardupilot>/ardupilot
+
 ```
 
 Open another terminal and launch Micro XRCE-DDS Client:
