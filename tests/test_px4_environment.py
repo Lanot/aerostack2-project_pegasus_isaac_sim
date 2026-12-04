@@ -45,7 +45,7 @@ class EnvironmentTests(unittest.TestCase):
         module1.PX4MavlinkBackend = Backend
         module2 = types.ModuleType('pegasus.simulator.logic.backends.tools.px4_launch_tool')
         module2.PX4LaunchTool = Tool
-        spec = importlib.util.spec_from_file_location('px4_backend', ROOT / 'scripts/px4_backend.py')
+        spec = importlib.util.spec_from_file_location('px4_backend', ROOT / 'scripts/autopilot/px4/backend.py')
         module = importlib.util.module_from_spec(spec)
         with patch.dict(sys.modules, {module1.__name__: module1, module2.__name__: module2}), \
              patch.dict(os.environ, {'ROS_DOMAIN_ID': '10', 'PX4_UXRCE_DDS_NS': 'original'}):

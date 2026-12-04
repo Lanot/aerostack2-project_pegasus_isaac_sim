@@ -16,7 +16,7 @@ the ground station. `launch_as2.bash` starts the simulator by default (like the
 Gazebo project); use `-s` when it is already running. The default single drone is
 now **drone0**. The older single-drone instructions below are retained as history.
 
-The optional `--video-relay` flag starts ROS video relays for cameras declared in
+The optional `--video-relay` flag starts ROS video relays for per-drone streams or cameras declared in
 the selected world. See [WORLD_CONFIG.md](WORLD_CONFIG.md) for the one-time package
 build, automatic per-drone UDP port allocation and console routing warnings.
 
@@ -59,6 +59,14 @@ Pegasus and the ROS bridge is explicit, so no saved Isaac Sim GUI settings are n
 The entrypoint delegates to `scripts/isaacsim_app.py`, which loads
 `scripts/isaacsim_scene.py` after Kit and extension startup; a following camera selected
 through YAML or `--follow-camera` tracks live Pegasus physics state.
+
+PX4-specific Python code is grouped under `scripts/autopilot/px4/`:
+`cli.py` handles launch options and binary checks, `config.py` validates PX4
+world settings and instances, `runtime.py` builds vehicle backends, and
+`backend.py` isolates each process's DDS namespace/environment. The launcher,
+world reader and scene delegate to those modules. The old `scripts/px4_backend.py`
+is a compatibility import. Configuration modules stay usable before Kit starts;
+Pegasus backend imports remain deferred until PX4 is enabled at runtime.
 
 Prerequisites:
 
@@ -103,7 +111,10 @@ export PX4_DIR="$HOME/sim/PX4-Autopilot"
 ```
 
 All options: `python3 scripts/isaac_sim_run.py --help` (does not start Kit).
-The script also accepts the existing `--px4_dir` argument.
+The script accepts `--autopilot=px4` (default) or `--autopilot=ardupilot`.
+Use `--px4_dir` (default: env `PX4_DIR`) or `--ardupilot_dir` (default: env `ARDUPILOT_DIR`)
+to select the corresponding checkout. Hyphenated directory options are also
+supported. See [WORLD_CONFIG.md](WORLD_CONFIG.md#select-the-simulator-autopilot).
 
 In a second terminal, source your built AS2 and Pixhawk platform workspaces, then:
 
@@ -281,7 +292,11 @@ Open a terminal and launch Isaac Sim simulation:
 ```
 source /opt/ros/humble/setup.bash
 cd ~/workspace/project_pegasus_isaac_sim
-$ISAACSIM_PYTHON scripts/isaac_sim_run.py --px4_dir <root_to_px4>/PX4-Autopilot
+
+$ISAACSIM_PYTHON scripts/isaac_sim_run.py --autopilot=px4  --px4_dir <root_to_px4>/PX4-Autopilot
+# or
+$ISAACSIM_PYTHON scripts/isaac_sim_run.py --autopilot=ardupilot --ardupilot_dir <root_to_ardupilot>/ardupilot
+
 ```
 
 Open another terminal and launch Micro XRCE-DDS Client:
@@ -386,8 +401,8 @@ killall px4
 
 ### Video Relay from ROS2 to QGC via UDP
 ```
-python3 scripts/stream_video_udp.py \
-  --topic /drone0/camera/color/image_raw \
-  --host 127.0.0.1 \
-  --port 5600
+ros2 run video_relay video_relay --ros-args \
+  -p topic:=/drone0/camera/color/image_raw \
+  -p host:=127.0.0.1 \
+  -p port:=5600
 ```

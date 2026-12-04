@@ -10,6 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
+from autopilot.runtime import create_backends as create_autopilot_backends
 from sensor_rates import configure_sensor_rates
 from world_config import load_world
 
@@ -82,6 +83,7 @@ def test_scene_applies_rates_before_vehicle_construction():
     config=SimpleNamespace(sensors=sensors)
     vehicle=MagicMock()
     namespace={'MultirotorConfig':lambda:config,'configure_sensor_rates':configure_sensor_rates,
+        'create_autopilot_backends':create_autopilot_backends,
         'Multirotor':vehicle,'ROBOTS':{'Iris':'iris.usd'},'Rotation':MagicMock()}
     exec(compile(ast.Module(body=[spawn],type_ignores=[]),'scene','exec'),namespace)
     args=SimpleNamespace(world={'simulation':{'sensor_rates':{'gps':10},'direct_tensors':False}},

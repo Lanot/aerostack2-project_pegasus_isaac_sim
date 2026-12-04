@@ -11,8 +11,16 @@ origin:
     altitude: 100.0
 
 px4:
+  env_file: config/px4/quad.common.env
   enabled: true
   autolaunch: true
+  enable_lockstep: false
+
+ardupilot:
+  param_file: config/ardupilot/quad.common.parm
+  enabled: true
+  autolaunch: true
+  model: gazebo-iris
   enable_lockstep: false
 
 simulation:
@@ -46,6 +54,10 @@ drones:
           frequency: 10
           resolution: [640, 360]
           ros_only: true
+    video_relays:
+      - name: camera
+        topic: camera/color/image_raw
+        port: 5600
 
   - model_type: "quadrotor_base"
     model_name: "drone1"
@@ -68,6 +80,7 @@ drones:
           frequency: 10
           resolution: [640, 360]
           ros_only: true
+    video_relays: []
 
   - model_type: "quadrotor_base"
     model_name: "drone2"
@@ -90,3 +103,4 @@ drones:
           frequency: 10
           resolution: [640, 360]
           ros_only: true
+    video_relays: []

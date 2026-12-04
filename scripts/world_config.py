@@ -9,6 +9,9 @@ import warnings
 
 import yaml
 
+from autopilot.px4.config import validate_instance
+from autopilot.config import validate_world_config as validate_autopilot_config
+from autopilot.files import resolve_tuning_files
 from sensor_rates import validate_sensor_rates
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -44,7 +47,7 @@ def vector(value, name, size=3):
     return [float(v) for v in value]
 
 
-def load_world(filename, overrides=None):
+def load_world(filename, overrides=None, *, autopilot=None):
     path = Path(filename).expanduser().resolve()
     with path.open(encoding='utf-8') as stream:
         config = yaml.safe_load(stream)
@@ -66,16 +69,8 @@ def load_world(filename, overrides=None):
     if 'environment' in result and not isinstance(result['environment'], str):
         raise ValueError('environment must be a string')
 
-    px4 = result.setdefault('px4', {})
-    if not isinstance(px4, dict):
-        raise ValueError('px4 must be a mapping')
-    for key in ('enabled', 'autolaunch', 'enable_lockstep'):
-        px4.setdefault(key, True)
-        if not isinstance(px4[key], bool):
-            raise ValueError(f'px4.{key} must be a boolean')
-    px4.setdefault('model', 'gazebo-classic_iris')
-    if not isinstance(px4['model'], str) or not px4['model']:
-        raise ValueError('px4.model must be a nonempty string')
+    selected_autopilot = validate_autopilot_config(result, autopilot)
+    resolve_tuning_files(result, selected_autopilot)
 
     simulation = result.setdefault('simulation', {})
     if not isinstance(simulation, dict):
@@ -178,14 +173,8 @@ def load_world(filename, overrides=None):
         if name in names:
             raise ValueError(f'Duplicate drone name: {name}')
 
-        instance = drone.get('instance', index)
-        if isinstance(instance, bool) or not isinstance(instance, int) or not 0 <= instance <= 254:
-            raise ValueError(f'{name}.instance must be an integer in 0..254')
-        if instance in instances:
-            raise ValueError(f'Duplicate PX4 instance: {instance}')
-
+        instance = validate_instance(drone.get('instance', index), name, instances)
         names.add(name)
-        instances.add(instance)
 
         drone['instance'] = instance
         drone['xyz'] = vector(drone.get('xyz', [0, 0, 0.07]), name + '.xyz')
@@ -286,6 +275,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config', required=True)
     parser.add_argument('--names', action='store_true')
+    parser.add_argument('--autopilot', choices=('px4', 'ardupilot'))
     parser.add_argument('--platform-config')
     parser.add_argument('--base-config', default=str(PROJECT_ROOT / 'config/config.yaml'))
     parser.add_argument('--output')
@@ -295,7 +285,7 @@ def main():
     args = parser.parse_args()
 
     try:
-        world = load_world(args.config, simulation_overrides(args))
+        world = load_world(args.config, simulation_overrides(args), autopilot=args.autopilot)
         if args.effective_world:
             if not args.output:
                 parser.error('--output is required with --effective-world')

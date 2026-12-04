@@ -6,6 +6,8 @@ require unused extensions.
 """
 import math
 
+from autopilot.runtime import create_backends as create_autopilot_backends
+
 from camera_timing import disable_python_camera_acquisition, set_camera_tick_rate
 from callback_profiler import profiled_vehicle_class, profile_backend
 from sensor_rates import configure_sensor_rates
@@ -167,7 +169,7 @@ def build_scene(app, args, following=False):
 
     drones = []
     for spec in args.world['drones']:
-        print(f"[AS2] Spawning {spec['model_name']} (PX4 instance {spec['instance']})", flush=True)
+        print(f"[AS2] Spawning {spec['model_name']} (instance {spec['instance']})", flush=True)
         drones.append(spawn_vehicle(app, args, spec, following, context))
         print(f"[AS2] Spawned {spec['model_name']}", flush=True)
 
@@ -184,16 +186,7 @@ def spawn_vehicle(app, args, spec, following, context):
                            spec['model_name'])
     config.backends = []
 
-    if not args.no_px4:
-        from pegasus.simulator.logic.backends.px4_mavlink_backend import PX4MavlinkBackendConfig
-        from px4_backend import NamespacedPX4Backend
-        config.backends.append(NamespacedPX4Backend(PX4MavlinkBackendConfig({
-            'vehicle_id': spec['instance'],
-            'px4_autolaunch': not args.no_px4_autolaunch,
-            'px4_dir': str(args.px4_dir),
-            'px4_vehicle_model': args.px4_model,
-            'enable_lockstep': args.world['px4']['enable_lockstep'],
-        }), namespace=spec.get('dds_namespace', spec['model_name'])))
+    config.backends.extend(create_autopilot_backends(args, spec))
 
     if not args.no_ros2:
         from isaacsim_ros2 import IsaacSim6ROS2Backend

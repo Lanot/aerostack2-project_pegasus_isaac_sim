@@ -14,13 +14,6 @@ setup(
     zip_safe=True,
     maintainer='Project maintainer',
     maintainer_email='maintainer@example.com',
-    description='Aerostack2 Pegasus project and ROS camera-to-UDP video relay.',
+    description='Aerostack2 Pegasus simulator project.',
     license='BSD-3-Clause',
-    entry_points={
-        'console_scripts': [
-            'stream_video_udp = project_pegasus_isaac_sim.stream_video_udp:main',
-            # Preserve the command used by existing tmuxinator configurations.
-            'stream_video_udp.py = project_pegasus_isaac_sim.stream_video_udp:main',
-        ],
-    },
 )

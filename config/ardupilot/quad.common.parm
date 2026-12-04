@@ -1,0 +1,19 @@
+# @See: https://github.com/ArduPilot/ardupilot/blob/master/Tools/autotest/default_params/gazebo-iris.parm
+
+# Iris is X frame
+FRAME_CLASS	1
+FRAME_TYPE	1
+
+# Mavlink ID
+#MAV_SYS_ID 5
+
+# Match 250 Hz simulation/gyro updates: gyro must exceed 1.8 x loop rate.
+# 125 Hz loop requires 225 Hz gyro updates. Takes effect after SITL restart.
+# SCHED_LOOP_RATE 400 # -Default
+# SCHED_LOOP_RATE 225
+SCHED_LOOP_RATE 125
+
+# gazebo-iris enables a synthetic sonar unrelated to Isaac Sim's USD terrain.
+# No rangefinder is supplied by this bridge; use home-relative takeoff altitude.
+RNGFND1_TYPE 0
+WPNAV_RFND_USE 0

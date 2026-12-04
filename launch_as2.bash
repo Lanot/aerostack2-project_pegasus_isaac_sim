@@ -11,7 +11,11 @@ usage() {
     echo "      --video-relay: start ROS UDP relays for configured cameras (default: false)"
     echo "      --video-relay-host IP: QGC destination (default: 127.0.0.1)"
     echo "      --headless: launch Isaac Sim without its GUI"
-    echo "      --px4-env-file FILE: load PX4 tuning environment in the simulator pane"
+    echo "      --autopilot px4|ardupilot: simulator autopilot (default: px4)"
+    echo "      --px4-dir / --px4_dir DIR: PX4 checkout (default: PX4_DIR or ~/PX4-Autopilot)"
+    echo "      --ardupilot-dir / --ardupilot_dir DIR: ArduPilot checkout (default: ARDUPILOT_DIR or ~/ardupilot)"
+    echo "      --px4-env-file FILE: load PX4 environment (requires --autopilot=px4)"
+    echo "      --ardupilot-param-file FILE: pass ArduPilot .parm defaults to SITL (requires --autopilot=ardupilot)"
     echo "      --physics-device cpu|cuda, --physics-hz HZ, --physics-threads N: override simulation YAML"
     echo "      --profile / --no-profile, --render-quality current|fast, --direct-tensors / --no-direct-tensors"
     echo "      -s, --no-simulation: do not launch Isaac Sim"
@@ -46,6 +50,10 @@ follow_camera=""
 follow_drone=""
 simulation_overrides=()
 px4_env_file=""
+ardupilot_param_file=""
+autopilot="px4"
+px4_dir="${PX4_DIR:-$HOME/PX4-Autopilot}"
+ardupilot_dir="${ARDUPILOT_DIR:-$HOME/ardupilot}"
 
 # Parse command-line arguments.
 while (($#)); do
@@ -71,6 +79,30 @@ while (($#)); do
             video_relay_host="${2:?Missing QGC host}"
             shift 2
             ;;
+        --autopilot|--px4-dir|--px4_dir|--ardupilot-dir|--ardupilot_dir)
+            option="$1"
+            value="${2:?Missing autopilot option value}"
+            case "$option" in
+                --autopilot) autopilot="$value" ;;
+                --px4-dir|--px4_dir) px4_dir="$value" ;;
+                *) ardupilot_dir="$value" ;;
+            esac
+            shift 2
+            ;;
+        --autopilot=*|--px4-dir=*|--px4_dir=*|--ardupilot-dir=*|--ardupilot_dir=*)
+            option="${1%%=*}"
+            value="${1#*=}"
+            if [[ -z "$value" ]]; then
+                echo "Missing value for $option" >&2
+                exit 2
+            fi
+            case "$option" in
+                --autopilot) autopilot="$value" ;;
+                --px4-dir|--px4_dir) px4_dir="$value" ;;
+                *) ardupilot_dir="$value" ;;
+            esac
+            shift
+            ;;
         --px4-env-file|--px4_env_file)
             px4_env_file="${2:?Missing PX4 environment file}"
             shift 2
@@ -79,6 +111,18 @@ while (($#)); do
             px4_env_file="${1#*=}"
             if [[ -z "$px4_env_file" ]]; then
                 echo "Missing PX4 environment file" >&2
+                exit 2
+            fi
+            shift
+            ;;
+        --ardupilot-param-file|--ardupilot_param_file)
+            ardupilot_param_file="${2:?Missing ArduPilot parameter file}"
+            shift 2
+            ;;
+        --ardupilot-param-file=*|--ardupilot_param_file=*)
+            ardupilot_param_file="${1#*=}"
+            if [[ -z "$ardupilot_param_file" ]]; then
+                echo "Missing ArduPilot parameter file" >&2
                 exit 2
             fi
             shift
@@ -151,21 +195,13 @@ while (($#)); do
     esac
 done
 
-# Validate before launching processes. Source inside the simulator pane so an
-# existing tmux server's environment cannot discard PX4 parameter overrides.
-if [[ -n "$px4_env_file" ]]; then
-    if [[ "$launch_simulation" != "true" ]]; then
-        echo "--px4-env-file requires launching the simulator; omit -s/--no-simulation." >&2
-        exit 2
-    fi
-    if [[ ! -f "$px4_env_file" || ! -r "$px4_env_file" ]]; then
-        echo "PX4 environment file is not a readable file: $px4_env_file" >&2
-        exit 2
-    fi
-    px4_env_file="$(realpath -- "$px4_env_file")"
-    bash -n -- "$px4_env_file"
-    echo "PX4 environment file: $px4_env_file"
-fi
+case "$autopilot" in
+    px4|ardupilot) ;;
+    *) echo "Invalid autopilot: $autopilot. Use px4 or ardupilot." >&2; exit 2 ;;
+esac
+# Resolve directories now so tmux's environment and working directory cannot change them.
+px4_dir="$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).expanduser().resolve())' "$px4_dir")"
+ardupilot_dir="$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).expanduser().resolve())' "$ardupilot_dir")"
 
 # Set the simulation world description config file.
 if [[ -z "$simulation_config" ]]; then
@@ -177,14 +213,47 @@ if [[ -z "$simulation_config" ]]; then
 fi
 simulation_config="$(realpath "$simulation_config")"
 run_dir="$(mktemp -d /tmp/as2-pegasus-launch.XXXXXX)"
+# CLI files override YAML; no YAML tuning is needed for an external simulator.
+if [[ "$launch_simulation" == "true" ]]; then
+    tuning_variable="${autopilot}_env_file"
+    [[ "$autopilot" == "ardupilot" ]] && tuning_variable="ardupilot_param_file"
+    if [[ -z "${!tuning_variable}" ]]; then
+        configured_tuning="$(python3 scripts/autopilot/files.py --config "$simulation_config" --autopilot "$autopilot")"
+        printf -v "$tuning_variable" '%s' "$configured_tuning"
+    fi
+fi
+for file_option in px4_env_file ardupilot_param_file; do
+    selected_file="${!file_option}"
+    [[ -z "$selected_file" ]] && continue
+    selected_autopilot="${file_option%%_*}"
+    option="--${file_option//_/-}"
+    if [[ "$autopilot" != "$selected_autopilot" ]]; then
+        echo "$option requires --autopilot=$selected_autopilot." >&2
+        exit 2
+    fi
+    if [[ "$launch_simulation" != "true" ]]; then
+        echo "$option requires launching the simulator; omit -s/--no-simulation." >&2
+        exit 2
+    fi
+    if [[ ! -f "$selected_file" || ! -r "$selected_file" ]]; then
+        echo "$option is not a readable file: $selected_file" >&2
+        exit 2
+    fi
+    selected_file="$(realpath -- "$selected_file")"
+    if [[ "$selected_autopilot" == "px4" ]]; then
+        bash -n -- "$selected_file"
+    fi
+    printf -v "$file_option" '%s' "$selected_file"
+    echo "$option: $selected_file"
+done
 if ((${#simulation_overrides[@]})); then
-    python3 scripts/world_config.py --config "$simulation_config" \
+    python3 scripts/world_config.py --autopilot "$autopilot" --config "$simulation_config" \
         "${simulation_overrides[@]}" --effective-world --output "$run_dir/world.yaml"
     simulation_config="$run_dir/world.yaml"
 fi
 
 # Get configured drone names unless a subset was explicitly selected.
-configured_namespaces=$(python3 scripts/world_config.py --config "$simulation_config" --names)
+configured_namespaces=$(python3 scripts/world_config.py --autopilot "$autopilot" --config "$simulation_config" --names)
 drones_namespace_comma="${drones_namespace_comma:-$configured_namespaces}"
 IFS=',' read -r -a drone_namespaces <<< "$drones_namespace_comma"
 
@@ -204,8 +273,8 @@ esac
 
 # ROS relays run through the package installed in this sourced workspace.
 if [[ "$video_relay" == "true" ]]; then
-    if ! command -v ros2 >/dev/null || ! ros2 pkg prefix project_pegasus_isaac_sim >/dev/null 2>&1; then
-        echo "[ERROR] [video-relay] Build project_pegasus_isaac_sim with colcon and source install/setup.bash first." >&2
+    if ! command -v ros2 >/dev/null || ! ros2 pkg prefix video_relay >/dev/null 2>&1; then
+        echo "[ERROR] [video-relay] Build video_relay with colcon and source install/setup.bash first." >&2
         exit 2
     fi
 fi
@@ -226,14 +295,14 @@ for namespace in "${drone_namespaces[@]}"; do
             ;;
     esac
 
-    python3 scripts/world_config.py \
+    python3 scripts/world_config.py --autopilot "$autopilot" \
         --config "$simulation_config" \
         --platform-config "$namespace" \
         --base-config config/config.yaml \
         --output "$run_dir/$namespace.yaml"
 
     if [[ "$video_relay" == "true" ]]; then
-        python3 scripts/video_relay_config.py --config "$simulation_config" \
+        python3 scripts/video/config.py --config "$simulation_config" \
             --drone "$namespace" --host "$video_relay_host" \
             --output "$run_dir/$namespace.video.json"
     fi
@@ -263,6 +332,10 @@ for index in "${!drone_namespaces[@]}"; do
         "simulation_config_file=$simulation_config"
         "simulation_log_file=$simulation_log"
         "px4_env_file=$px4_env_file"
+        "ardupilot_param_file=$ardupilot_param_file"
+        "autopilot=$autopilot"
+        "px4_dir=$px4_dir"
+        "ardupilot_dir=$ardupilot_dir"
         "platform_config_file=$run_dir/$namespace.yaml"
         "base_launch=$base_launch"
         "headless=$headless"
