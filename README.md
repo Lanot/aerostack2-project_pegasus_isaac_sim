@@ -1,6 +1,8 @@
 # Project Pegasus Simulator in Isaac Sim
 
-This project aims at installing and running a photorealistic simulation of a drone using [Pegasus Simulator](https://github.com/PegasusSimulator/PegasusSimulator), [Nvidia Isaac Sim](https://developer.nvidia.com/isaac/sim) and [Aerostack 2](https://github.com/aerostack2/aerostack2). Here a short video of the resulting simulation:
+This project aims at installing and running a photorealistic simulation of a drone using [Pegasus Simulator Fork](https://github.com/Lanot/PegasusSimulator/tree/isaac-sim-6) , [Nvidia Isaac Sim](https://developer.nvidia.com/isaac/sim) and [Aerostack 2](https://github.com/aerostack2/aerostack2). 
+
+Here a short video of the resulting simulation:
 
 https://github.com/user-attachments/assets/a465b64a-a23c-4e7f-9d47-6908acafc153
 
@@ -74,7 +76,8 @@ Prerequisites:
 
 - Isaac Sim 6.x with a working NVIDIA driver.
 - The migrated Pegasus checkout at `~/IsaacSim-Extensions/PegasusSimulator`.
-  The project does not patch or modify that installation.
+  The project does not patch or modify that installation. 
+  Suitable PegasusSimulator Fork: https://github.com/Lanot/PegasusSimulator/tree/isaac-sim-6
 - Built PX4 SITL at `~/PX4-Autopilot` (the binary is checked before starting Kit).
 - ROS 2 Jazzy, built Aerostack2, `as2_platform_pixhawk` and `px4_msgs` matching
   the PX4 firmware's DDS message definitions. These are separate installations;
@@ -95,8 +98,14 @@ Set spawn positions, world assets, camera behavior and backends in the world YAM
 then select that file:
 
 ```bash
-bash launch_isaacsim.bash --config config/world.yaml
-bash launch_isaacsim.bash -m
+./launch_isaacsim.bash -m
+./launch_isaacsim.bash --config ./config/world.yaml
+
+# or better with selecting PX4 and custom world, other options:
+./launch_as2.bash "${opts[@]}" --config ./config/custom_world.yaml --video-relay --headless --no-attach --autopilot=px4
+
+# or better with selecting ArduPilot and custom world, other options:
+./launch_as2.bash "${opts[@]}" --config ./config/custom_world.yaml --video-relay --headless --no-attach --autopilot=ardupilot
 ```
 
 For example, `follow_camera: true` enables tracking; `follow_drone` selects the
@@ -110,6 +119,7 @@ Optional installation overrides:
 export ISAACSIM_PATH="$HOME/sim/IsaacSim-6.2.0"
 export PEGASUS_SIMULATOR_DIR="$HOME/sim/IsaacSim-Extensions/PegasusSimulator"
 export PX4_DIR="$HOME/sim/PX4-Autopilot"
+export ARDUPILOT_DIR="$HOME/sim/ardupilot"
 ```
 
 All options: `python3 scripts/isaac_sim_run.py --help` (does not start Kit).
