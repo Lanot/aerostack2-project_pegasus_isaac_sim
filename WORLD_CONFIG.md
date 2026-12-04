@@ -299,6 +299,11 @@ without ROS publishers because camera rendering still uses the same API.
 
 ## Stream a ROS camera to QGroundControl over UDP
 
+The `video_relay` package is optional. When `--video-relay` is requested but the
+package is unavailable in the sourced ROS environment, the launcher prints a
+warning and continues without relays. Without `--video-relay`, no package check
+is performed.
+
 The standalone C++ `video_relay` ROS 2 package runs outside Isaac Sim
 with ROS sourced. It subscribes with sensor-data QoS, encodes H.264 with x264,
 and sends RTP payload type 96 over UDP. It uses wall-clock timestamps, drops
