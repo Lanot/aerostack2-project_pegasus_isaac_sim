@@ -401,6 +401,8 @@ killall px4
 
 ### Video Relay from ROS2 to QGC via UDP
 ```
+ROS2 Package: https://github.com/Lanot/ros2_video_relay
+
 ros2 run video_relay video_relay --ros-args \
   -p topic:=/drone0/camera/color/image_raw \
   -p host:=127.0.0.1 \
