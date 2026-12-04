@@ -12,3 +12,8 @@ FRAME_TYPE	1
 # SCHED_LOOP_RATE 400 # -Default
 # SCHED_LOOP_RATE 225
 SCHED_LOOP_RATE 125
+
+# gazebo-iris enables a synthetic sonar unrelated to Isaac Sim's USD terrain.
+# No rangefinder is supplied by this bridge; use home-relative takeoff altitude.
+RNGFND1_TYPE 0
+WPNAV_RFND_USE 0

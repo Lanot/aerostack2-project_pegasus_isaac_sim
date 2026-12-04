@@ -807,3 +807,17 @@ command and shared SITL working directory. Cleanup escalates from interrupt to
 terminate and kill only for matching processes; unrelated ArduPilot sessions and
 the shared GNOME terminal server are excluded. Normal Pegasus backend shutdown
 uses the same per-instance cleanup.
+
+
+## ArduPilot Guided takeoff rejected after arming
+
+The `gazebo-iris` frame defaults enable a simulated sonar. It can report a height
+unrelated to the Isaac USD ground. Guided takeoff rejects a target below that
+reported range when rangefinder navigation is enabled. In the diagnosed log,
+QGC requested 3.048 m while RFND reported 33.75 m.
+
+The project parameter file sets `RNGFND1_TYPE 0` and `WPNAV_RFND_USE 0` because
+this bridge does not supply a rangefinder matched to the Isaac terrain. Takeoff
+then uses altitude above home. Restart SITL to apply the defaults. Revisit these
+settings if integrating an actual simulated rangefinder. Arming and EKF checks
+remain enabled.
