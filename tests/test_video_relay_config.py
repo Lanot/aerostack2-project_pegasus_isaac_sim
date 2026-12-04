@@ -91,9 +91,10 @@ class RelayConfigTests(unittest.TestCase):
             self.assertNotIn('[video-relay]', result.stderr)
             log.write_text('')
             result = subprocess.run(base + ['--video-relay'], env=env, capture_output=True, text=True)
-            self.assertEqual(result.returncode, 2)
-            self.assertIn('Build video_relay', result.stderr)
-            self.assertEqual(log.read_text(), '')
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('[WARN] [video-relay] Optional video_relay package is unavailable', result.stderr)
+            self.assertIn('video_relay=false', json.loads(log.read_text()))
+            log.write_text('')
             ros2.write_text('#!/bin/sh\nexit 0\n')
             result = subprocess.run(base + ['--video-relay', '--video-relay-host', '192.168.1.20'],
                                     env=env, capture_output=True, text=True, timeout=15)

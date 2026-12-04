@@ -29,7 +29,7 @@ simulation:
   render_quality: current
   direct_tensors: false
   physics_hz: 250
-  render_hz: 20
+  render_hz: 25
 
 drones:
 
@@ -51,7 +51,7 @@ drones:
       - model_type: "camera"
         model_name: "camera"
         config:
-          frequency: 10
+          frequency: 25
           resolution: [640, 360]
           ros_only: true
     video_relays:
@@ -77,7 +77,7 @@ drones:
       - model_type: "camera"
         model_name: "camera"
         config:
-          frequency: 10
+          frequency: 25
           resolution: [640, 360]
           ros_only: true
     video_relays: []
@@ -100,7 +100,7 @@ drones:
       - model_type: "camera"
         model_name: "camera"
         config:
-          frequency: 10
+          frequency: 25
           resolution: [640, 360]
           ros_only: true
     video_relays: []

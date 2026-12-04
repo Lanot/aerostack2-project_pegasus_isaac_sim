@@ -274,8 +274,8 @@ esac
 # ROS relays run through the package installed in this sourced workspace.
 if [[ "$video_relay" == "true" ]]; then
     if ! command -v ros2 >/dev/null || ! ros2 pkg prefix video_relay >/dev/null 2>&1; then
-        echo "[ERROR] [video-relay] Build video_relay with colcon and source install/setup.bash first." >&2
-        exit 2
+        echo "[WARN] [video-relay] Optional video_relay package is unavailable; continuing without video relays. Build video_relay with colcon and source install/setup.bash to enable them." >&2
+        video_relay="false"
     fi
 fi
 

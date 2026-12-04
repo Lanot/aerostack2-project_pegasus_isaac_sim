@@ -17,7 +17,9 @@ Gazebo project); use `-s` when it is already running. The default single drone i
 now **drone0**. The older single-drone instructions below are retained as history.
 
 The optional `--video-relay` flag starts ROS video relays for per-drone streams or cameras declared in
-the selected world. See [WORLD_CONFIG.md](WORLD_CONFIG.md) for the one-time package
+the selected world. The separate `video_relay` package is optional: if it is not
+available in the sourced ROS environment, the launcher prints a warning and
+continues without video relays. See [WORLD_CONFIG.md](WORLD_CONFIG.md) for the one-time package
 build, automatic per-drone UDP port allocation and console routing warnings.
 
 ## Performance options (Isaac Sim 6.2)
