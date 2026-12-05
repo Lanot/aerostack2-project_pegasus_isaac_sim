@@ -13,6 +13,7 @@ from autopilot.px4.config import validate_instance
 from autopilot.config import validate_world_config as validate_autopilot_config
 from autopilot.files import resolve_tuning_files
 from sensor_rates import validate_sensor_rates
+from rangefinder import MODEL_TYPE as RANGEFINDER, rangefinder_settings
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -199,7 +200,15 @@ def load_world(filename, overrides=None, *, autopilot=None):
 
     # Validate camera timing before Kit starts, including nested gimbal payloads.
     for drone in result['drones']:
-        for sensor in payloads(drone, warn_gimbals=False):
+        sensors = payloads(drone, warn_gimbals=False)
+        ranges = rangefinder_settings(sensors, simulation['physics_hz'])
+        if selected_autopilot == 'ardupilot':
+            if len(ranges) > 10:
+                raise ValueError('ArduPilot supports at most ten configured rangefinders')
+            # Older ArduPilot MAVLink drivers select by orientation, not ID.
+            if len({r['orientation'] for r in ranges}) != len(ranges):
+                raise ValueError('ArduPilot MAVLink rangefinders need distinct orientations')
+        for sensor in sensors:
             if sensor['model_type'] in ('hd_camera', 'camera', 'monocular_camera'):
                 camera_frequency(sensor, result['simulation']['render_hz'], drone['model_name'])
                 if sensor.get('config', {}).get('ros_only', False) and not (
@@ -215,16 +224,20 @@ def payloads(drone, *, warn_gimbals=True):
         for item in items:
             if not isinstance(item, dict):
                 raise ValueError('Each payload must be a mapping')
+
             kind = item.get('model_type')
             if not isinstance(kind, str):
                 raise ValueError('Each payload needs model_type')
+
             if kind in ('gimbal_speed', 'gimbal_position'):
                 if warn_gimbals:
                     warnings.warn(f'{drone["model_name"]}: {kind} is a fixed camera mount in Pegasus; no gimbal actuation')
                 child = item.get('payload', [])
                 yield from visit([child] if isinstance(child, dict) else child)
-            elif kind in ('gps', 'hd_camera', 'camera', 'monocular_camera', 'lidar', 'lidar3d', 'gpu_lidar'):
+
+            elif kind in ('gps', 'hd_camera', 'camera', 'monocular_camera', 'lidar', 'lidar3d', 'gpu_lidar', RANGEFINDER):
                 yield item
+
             else:
                 raise ValueError(f'Unsupported Pegasus payload model_type: {kind}')
 
@@ -235,16 +248,20 @@ def camera_frequency(sensor, render_hz, drone_name):
     """Choose a valid default, or reject an incompatible explicit camera rate."""
     settings = sensor.get('config', {})
     name = f"{drone_name}/{sensor.get('model_name', 'camera')}"
+
     if not isinstance(settings, dict):
         raise ValueError(f'{name}: camera config must be a mapping')
+
     if not isinstance(settings.get('ros_only', False), bool):
         raise ValueError(f'{name}: camera config.ros_only must be a boolean')
+
     # Highest divisor up to 30 Hz: 25 Hz at 50 Hz rendering, 30 Hz at 60 Hz.
     default = max(rate for rate in range(1, min(30, render_hz) + 1) if render_hz % rate == 0)
     rate = settings.get('frequency', default)
     if (isinstance(rate, bool) or not isinstance(rate, (int, float))
             or not math.isfinite(rate) or rate <= 0 or int(rate) != rate):
         raise ValueError(f'{name}: camera frequency must be a positive integer in Hz')
+
     rate = int(rate)
     if render_hz % rate:
         raise ValueError(f'{name}: camera frequency {rate} Hz must divide simulation.render_hz '

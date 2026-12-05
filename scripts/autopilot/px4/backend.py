@@ -2,12 +2,13 @@
 # {LICENSE}
 """Per-vehicle PX4 launch environment for a Pegasus swarm (import after Kit starts)."""
 import os
+from autopilot.rangefinder import RangefinderMavlinkMixin
 
 from pegasus.simulator.logic.backends.px4_mavlink_backend import PX4MavlinkBackend
 from pegasus.simulator.logic.backends.tools.px4_launch_tool import PX4LaunchTool
 
 
-class NamespacedPX4Backend(PX4MavlinkBackend):
+class NamespacedPX4Backend(RangefinderMavlinkMixin, PX4MavlinkBackend):
     def __init__(self, config, namespace):
         super().__init__(config)
         self.dds_namespace = namespace

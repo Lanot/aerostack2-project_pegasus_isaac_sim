@@ -78,6 +78,35 @@ class SensorGraphTests(unittest.TestCase):
         self.assertFalse(values['Scan.inputs:useSystemTime'])
         self.assertIs(self.backend.graphical_sensors_writers['lidar'][1], product)
 
+    def test_rangefinder_uses_exact_namespace_and_sim_time_without_render_graph(self):
+        sensor_msgs = types.ModuleType('sensor_msgs.msg')
+        class Range:
+            INFRARED = 1
+            def __init__(self):
+                self.header = types.SimpleNamespace(stamp=types.SimpleNamespace())
+        sensor_msgs.Range = Range
+        qos = types.ModuleType('rclpy.qos')
+        qos.qos_profile_sensor_data = object()
+        backend = self.module.IsaacSim6ROS2Backend(2, config={'namespace_exact': 'leader'})
+        backend._pub_sensors = True
+        backend.node = MagicMock()
+        data = dict(model_name='rangefinder', time_boot_ms=1234, min_distance=5,
+                    max_distance=4000, horizontal_fov=.0087, range_m=float('inf'))
+        with patch.dict(sys.modules, {'sensor_msgs.msg': sensor_msgs, 'rclpy.qos': qos}):
+            backend.update_sensor('Rangefinder', data)
+            backend.update_sensor('Rangefinder', dict(data, range_m=2.5))
+        backend.node.create_publisher.assert_called_once_with(
+            Range, '/leader/rangefinder/range', qos.qos_profile_sensor_data)
+        publisher = backend.node.create_publisher.return_value
+        invalid, valid = [c.args[0] for c in publisher.publish.call_args_list]
+        self.assertEqual(invalid.range, float('inf'))
+        self.assertEqual(valid.range, 2.5)
+        self.assertEqual(valid.header.frame_id, 'leader/rangefinder')
+        self.assertEqual(valid.header.stamp.sec, 1)
+        self.assertEqual(valid.header.stamp.nanosec, 234000000)
+        self.assertEqual(valid.radiation_type, Range.INFRARED)
+        self.og.Controller.edit.assert_not_called()
+
 
 if __name__ == '__main__':
     unittest.main()

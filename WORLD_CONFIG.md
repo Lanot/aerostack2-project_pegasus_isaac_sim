@@ -158,6 +158,91 @@ Override using `ISAACSIM_PATH`/`ISAACSIM_PYTHON`, `PEGASUS_SIMULATOR_DIR`, and
 `as2_platform_pixhawk`, matching `px4_msgs`, a compatible DDS agent, PyYAML,
 tmux/tmuxinator and a working GPU driver.
 
+## Rangefinder
+
+Add this payload to each drone that needs a rangefinder. It is enabled in the
+supplied single-drone `config/world.yaml` (and the local MyPlot custom world).
+It does not enable the separate RTX scanning LiDAR or require a render product.
+
+```yaml
+payload:
+  - model_type: rangefinder
+    model_name: rangefinder
+    config:
+      frequency: 50                # simulation Hz, independent of rendering
+      position: [0.0, 0.0, -0.1]   # meters in vehicle FLU: forward, left, up
+      orientation: downward
+      sensor_id: 0
+      min_distance: 0.05
+      max_distance: 40.0
+      noise_stddev: 0.0             # optional Gaussian noise, meters
+      field_of_view: 0.00872664626  # radians (0.5 degrees), metadata
+```
+
+This is a generic single center-ray distance sensor with 1 cm quantization,
+a 50 Hz default simulation rate, and configurable distance limits up to 40 m.
+The sample uses a 5 cm lower limit. Optional Gaussian noise is a simulation
+setting. Reflectivity, weather, optical beam footprint, hardware signal
+processing and electrical interfaces are not modeled.
+
+The beam and mounting offset follow the live FLU body pose, including the
+`direct_tensors` path. PhysX raycasts detect the closest collider while ignoring
+the drone's own geometry. There must be collision meshes under the drone:
+in MyPlot, use `/World/MyPlotCollection/Terrain` and the scanned plot collider.
+Cesium's streamed visuals and Gaussian splats alone are not raycast targets.
+Imported triangle meshes are queried from either side. A missing return is sent
+as `max_distance + 1 cm` with invalid signal quality; a too-close return is sent
+below the minimum. Neither is converted into a valid maximum-distance reading.
+
+The frequency must not exceed physics Hz. Non-divisor rates retain their
+fractional timing rather than silently slowing down. Supported mounting
+orientations are `downward`, `upward`, `forward`, `backward`, `left`, and `right`.
+Names and sensor IDs must be unique per drone; ArduPilot also requires distinct
+orientations because older MAVLink rangefinder drivers match by orientation.
+
+Both autopilots receive MAVLink 2 `DISTANCE_SENSOR` on their existing per-drone
+simulation link, in centimeters, with laser type and downward orientation 25 by
+default. No additional UDP port, hardware driver or Pegasus edit is needed.
+
+```bash
+bash launch_isaacsim.bash --autopilot=px4 --config config/world.yaml
+bash launch_isaacsim.bash --autopilot=ardupilot --config config/world.yaml
+# Substitute config/custom_world.yaml for the local MyPlot world.
+```
+
+Autopilot settings are maintained in the existing files selected by
+`px4.env_file` and `ardupilot.param_file`. No parameter files or overrides are
+generated from the payload. Keep the world payload's mounting pose and limits
+consistent with these files; both autopilots use FRD (forward, right, down),
+while the world payload uses FLU (forward, left, up).
+
+`config/px4/quad.common.env` contains `PX4_PARAM_EKF2_RNG_CTRL=1` for conditional
+range-height aiding and `PX4_PARAM_EKF2_RNG_POS_X/Y/Z` for the mounting position
+(Z=0.1 m in the sample). PX4's simulator receiver supplies uORB `distance_sensor`
+without a physical sensor driver. Verify with `listener distance_sensor` in its
+shell or `DISTANCE_SENSOR` in QGC's MAVLink Inspector. Change fusion settings
+directly in this environment file.
+
+`config/ardupilot/quad.common.parm` contains `RNGFND1_TYPE=10` (MAVLink),
+`RNGFND1_ORIENT=25`, `RNGFND1_MIN_CM=5`, `RNGFND1_MAX_CM=4000`, and mounting
+position `RNGFND1_POS_X/Y/Z` (Z=0.1 m). This replaces the fake gazebo-iris sonar.
+For ArduPilot 4.7+, replace the centimeter parameters with `RNGFND1_MIN=0.05`
+and `RNGFND1_MAX=40` in the same file. Reboot after changing the driver type.
+For a world without a rangefinder payload, set `RNGFND1_TYPE=0` in the selected
+parameter file. `WPNAV_RFND_USE` remains 0; change it in that file if needed.
+Externally launched SITL must load the same parameters. Verify readings in QGC
+or MAVProxy (`RANGEFINDER`/`DISTANCE_SENSOR`).
+
+With `ros2: true`, the same samples publish as `sensor_msgs/msg/Range` on
+`/drone0/rangefinder/range` (or the configured sensor namespace and model name).
+Timestamps use simulation time; out-of-range samples use positive/negative
+infinity. The frame ID is `drone0/rangefinder`; add a static TF for that mounting
+pose if another ROS consumer requires it. This adapter does not publish TF.
+
+```bash
+ros2 topic echo /drone0/rangefinder/range
+```
+
 ## Validation and limits
 
 ```bash

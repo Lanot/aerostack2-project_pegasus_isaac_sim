@@ -55,6 +55,12 @@ drones:
     payload:
       - model_type: "gps"
         model_name: "gps"
+      - model_type: rangefinder
+        model_name: rangefinder
+        config:
+          frequency: 50
+          position: [0.0, 0.0, -0.1]  # meters, body FLU; beam points down
+          max_distance: 40.0
       - model_type: "gimbal_speed"
         model_name: "gimbal"
         payload:

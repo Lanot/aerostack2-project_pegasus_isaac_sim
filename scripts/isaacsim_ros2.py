@@ -4,6 +4,7 @@ Import only after SimulationApp and isaacsim.ros2.bridge are enabled.
 """
 import omni.graph.core as og
 import omni.replicator.core as rep
+from rangefinder import SENSOR_TYPE
 from pegasus.simulator.logic.backends.ros2_backend import ROS2Backend
 
 
@@ -18,7 +19,35 @@ class IsaacSim6ROS2Backend(ROS2Backend):
     def __init__(self, vehicle_id, num_rotors=4, config=None):
         config = dict(config or {})
         self._exact_namespace = config.get('namespace_exact')
+        self._range_publishers = {}
         super().__init__(vehicle_id=vehicle_id, num_rotors=num_rotors, config=config)
+
+    def update_sensor(self, sensor_type, data):
+        if sensor_type != SENSOR_TYPE:
+            return super().update_sensor(sensor_type, data)
+
+        if not self._pub_sensors:
+            return
+
+        from sensor_msgs.msg import Range
+        from rclpy.qos import qos_profile_sensor_data
+
+        name = data['model_name']
+        namespace = self._exact_namespace or self._namespace + str(self._id)
+        if name not in self._range_publishers:
+            topic = f'/{namespace.strip("/")}/{name}/range'
+            self._range_publishers[name] = self.node.create_publisher(Range, topic, qos_profile_sensor_data)
+
+        msg = Range()
+        ms = data['time_boot_ms']
+        msg.header.stamp.sec, msg.header.stamp.nanosec = ms // 1000, (ms % 1000) * 1000000
+        msg.header.frame_id = f'{namespace.strip("/")}/{name}'
+        msg.radiation_type = Range.INFRARED
+        msg.field_of_view = float(data['horizontal_fov'])
+        msg.min_range, msg.max_range = data['min_distance'] * 0.01, data['max_distance'] * 0.01
+        msg.range = data['range_m']
+
+        self._range_publishers[name].publish(msg)
 
     def initialize_publishers(self, config):
         if self._exact_namespace is None:

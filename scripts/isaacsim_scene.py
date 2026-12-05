@@ -181,9 +181,17 @@ def build_scene(app, args, following=False):
 
 
 def spawn_vehicle(app, args, spec, following, context):
+    from rangefinder import create_sensor, rangefinder_settings
+
     config = MultirotorConfig()
     configure_sensor_rates(config.sensors, args.world['simulation'].get('sensor_rates', {}),
                            spec['model_name'])
+    for settings in rangefinder_settings(spec['_payloads'], args.world['simulation'].get('physics_hz', 250)):
+        config.sensors.append(create_sensor(settings))
+        print(f"[AS2] {spec['model_name']}/{settings['model_name']}: rangefinder; "
+              f"{settings['frequency']} Hz; {settings['orientation']}; "
+              f"range={settings['min_distance']}..{settings['max_distance']} m", flush=True)
+
     config.backends = []
 
     config.backends.extend(create_autopilot_backends(args, spec))

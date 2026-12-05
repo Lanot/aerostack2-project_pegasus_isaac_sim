@@ -3,6 +3,7 @@
 """Create the installed Pegasus ArduPilot backend after simulator startup."""
 
 from .launch import MAVLINK_BASE_PORT
+from rangefinder import rangefinder_settings
 
 
 def create_backends(args, spec):
@@ -26,7 +27,10 @@ def create_backends(args, spec):
     }
 
     config = ArduPilotMavlinkBackendConfig(settings)
-    if not args.no_ardupilot_autolaunch:
+    sensors = rangefinder_settings(spec.get('_payloads', []), args.world['simulation']['physics_hz'])
+
+    if not args.no_ardupilot_autolaunch or sensors:
         from .backend import ConfiguredArduPilotBackend
         return [ConfiguredArduPilotBackend(config, getattr(args, 'ardupilot_param_file', None))]
+
     return [ArduPilotMavlinkBackend(config)]

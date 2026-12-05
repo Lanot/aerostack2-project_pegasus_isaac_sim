@@ -13,6 +13,8 @@ Credits to https://github.com/gdaudt, as the creator of the indoor ship environm
 ## World and swarm configuration
 
 See [WORLD_CONFIG.md](WORLD_CONFIG.md) for the current config-based workflow.
+It also documents the simulated rangefinder payload for PX4,
+ArduPilot and ROS 2 range messages.
 `config/world.yaml` and `config/world_swarm.yaml` now drive Isaac Sim, AS2 and
 the ground station. `launch_as2.bash` starts the simulator by default (like the
 Gazebo project); use `-s` when it is already running. The default single drone is
