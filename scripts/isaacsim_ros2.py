@@ -7,6 +7,11 @@ import omni.replicator.core as rep
 from rangefinder import SENSOR_TYPE
 from pegasus.simulator.logic.backends.ros2_backend import ROS2Backend
 
+from builtin_interfaces.msg import Time
+from isaacsim.core.simulation_manager import SimulationManager
+
+from sensor_msgs.msg import Range
+from rclpy.qos import qos_profile_sensor_data
 
 class IsaacSim6ROS2Backend(ROS2Backend):
     """Keep Pegasus scheduling but let current helper nodes build sensor writers.
@@ -28,59 +33,37 @@ class IsaacSim6ROS2Backend(ROS2Backend):
         if not result.successful:
             raise RuntimeError(f'Cannot enable ROS simulation time: {result.reason}')
 
-    # @staticmethod
-    # def _simulation_stamp():
-    #     """Read physics time, not the last /clock sample received over DDS.
-    #
-    #     /clock is published on render ticks, which can be slower than the IMU.
-    #     Its cached value would give several physics samples the same stamp.
-    #     """
-    #     from builtin_interfaces.msg import Time
-    #     from isaacsim.core.simulation_manager import SimulationManager
-    #
-    #     nanoseconds = round(SimulationManager.get_simulation_time() * 1_000_000_000)
-    #     seconds, nanoseconds = divmod(nanoseconds, 1_000_000_000)
-    #     return Time(sec=seconds, nanosec=nanoseconds)
-    #
-    # def update_imu_data(self, data):
-    #     from sensor_msgs.msg import Imu
-    #
-    #     msg = Imu()
-    #     msg.header.stamp = self._simulation_stamp()
-    #     msg.header.frame_id = self._namespace + '_base_link_frd'
-    #     msg.angular_velocity.x, msg.angular_velocity.y, msg.angular_velocity.z = (
-    #         float(value) for value in data['angular_velocity'])
-    #     msg.linear_acceleration.x, msg.linear_acceleration.y, msg.linear_acceleration.z = (
-    #         float(value) for value in data['linear_acceleration'])
-    #     self.imu_pub.publish(msg)
-    #
-    # def update_gps_data(self, data):
-    #     from geometry_msgs.msg import TwistStamped
-    #     from sensor_msgs.msg import NavSatFix, NavSatStatus
-    #
-    #     msg, velocity = NavSatFix(), TwistStamped()
-    #     msg.header.stamp = self._simulation_stamp()
-    #     msg.header.frame_id = 'map_ned'
-    #     velocity.header.stamp = msg.header.stamp
-    #     velocity.header.frame_id = msg.header.frame_id
-    #     msg.status.status = NavSatStatus.STATUS_FIX
-    #     msg.status.service = NavSatStatus.SERVICE_GPS
-    #     msg.latitude, msg.longitude, msg.altitude = (
-    #         float(data[key]) for key in ('latitude', 'longitude', 'altitude'))
-    #     velocity.twist.linear.x, velocity.twist.linear.y, velocity.twist.linear.z = (
-    #         float(data[key]) for key in ('velocity_north', 'velocity_east', 'velocity_down'))
-    #     self.gps_pub.publish(msg)
-    #     self.gps_vel_pub.publish(velocity)
-    #
-    # def update_mag_data(self, data):
-    #     from sensor_msgs.msg import MagneticField
-    #
-    #     msg = MagneticField()
-    #     msg.header.stamp = self._simulation_stamp()
-    #     msg.header.frame_id = 'base_link_frd'
-    #     msg.magnetic_field.x, msg.magnetic_field.y, msg.magnetic_field.z = (
-    #         float(value) for value in data['magnetic_field'])
-    #     self.mag_pub.publish(msg)
+    @staticmethod
+    def _sim_stamp():
+        """Read physics time, not the last /clock sample received over DDS.
+
+        /clock is published on render ticks, which can be slower than the IMU.
+        Its cached value would give several physics samples the same stamp.
+        """
+
+        nanoseconds = round(SimulationManager.get_simulation_time() * 1_000_000_000)
+        seconds, nanoseconds = divmod(nanoseconds, 1_000_000_000)
+        return Time(sec=seconds, nanosec=nanoseconds)
+
+    # custom method for inherited overrides
+    def _get_new_stamp(self):
+        """Return a new timestamp from the ROS node's clock."""
+        return self._sim_stamp();
+        #return self.node.get_clock().now().to_msg()
+
+    def update_range_data(self, data):
+        namespace = self._exact_namespace or self._namespace + str(self._id)
+
+        msg = Range()
+
+        msg.header.stamp = self._get_new_stamp()
+        msg.header.frame_id = 'rangefinder'
+        msg.radiation_type = Range.INFRARED
+        msg.field_of_view = float(data['horizontal_fov'])
+        msg.min_range, msg.max_range = data['min_distance'] * 0.01, data['max_distance'] * 0.01
+        msg.range = data['range_m']
+
+        self.range_pub.publish(msg)
 
     def update_sensor(self, sensor_type, data):
         if sensor_type != SENSOR_TYPE:
@@ -89,38 +72,32 @@ class IsaacSim6ROS2Backend(ROS2Backend):
         if not self._pub_sensors:
             return
 
-        from sensor_msgs.msg import Range
-        from rclpy.qos import qos_profile_sensor_data
-
-        name = data['model_name']
-        namespace = self._exact_namespace or self._namespace + str(self._id)
-        if name not in self._range_publishers:
-            topic = f'/{namespace.strip("/")}/{name}/range'
-            self._range_publishers[name] = self.node.create_publisher(Range, topic, qos_profile_sensor_data)
-
-        msg = Range()
-        ms = data['time_boot_ms']
-        msg.header.stamp.sec, msg.header.stamp.nanosec = ms // 1000, (ms % 1000) * 1000000
-        msg.header.frame_id = f'{namespace.strip("/")}/{name}'
-        msg.radiation_type = Range.INFRARED
-        msg.field_of_view = float(data['horizontal_fov'])
-        msg.min_range, msg.max_range = data['min_distance'] * 0.01, data['max_distance'] * 0.01
-        msg.range = data['range_m']
-
-        self._range_publishers[name].publish(msg)
+        self.update_range_data(data)
 
     def initialize_publishers(self, config):
         if self._exact_namespace is None:
             return super().initialize_publishers(config)
 
         namespace, vehicle_id = self._namespace, self._id
+
         try:
             # Parent constructs topic names by concatenating namespace and ID.
             # Keep the numeric node ID, but use the exact model_name for topics.
             self._namespace, self._id = self._exact_namespace, ''
-            return super().initialize_publishers(config)
+
+            super().initialize_publishers(config)
+
+            if self._pub_sensors:
+                if config.get("pub_range", True):
+                    self.range_pub = self.node.create_publisher(
+                        Range,
+                        self._namespace + str(self._id) + "/" + config.get("range_topic", "sensors/range"),
+                        qos_profile_sensor_data,
+                    )
+
         finally:
             self._namespace, self._id = namespace, vehicle_id
+
 
     def _sensor_graph(self, data, name, render_product, helpers):
         keys = og.Controller.Keys
