@@ -22,6 +22,66 @@ class IsaacSim6ROS2Backend(ROS2Backend):
         self._range_publishers = {}
         super().__init__(vehicle_id=vehicle_id, num_rotors=num_rotors, config=config)
 
+        from rclpy.parameter import Parameter
+
+        result, = self.node.set_parameters([Parameter('use_sim_time', value=True)])
+        if not result.successful:
+            raise RuntimeError(f'Cannot enable ROS simulation time: {result.reason}')
+
+    # @staticmethod
+    # def _simulation_stamp():
+    #     """Read physics time, not the last /clock sample received over DDS.
+    #
+    #     /clock is published on render ticks, which can be slower than the IMU.
+    #     Its cached value would give several physics samples the same stamp.
+    #     """
+    #     from builtin_interfaces.msg import Time
+    #     from isaacsim.core.simulation_manager import SimulationManager
+    #
+    #     nanoseconds = round(SimulationManager.get_simulation_time() * 1_000_000_000)
+    #     seconds, nanoseconds = divmod(nanoseconds, 1_000_000_000)
+    #     return Time(sec=seconds, nanosec=nanoseconds)
+    #
+    # def update_imu_data(self, data):
+    #     from sensor_msgs.msg import Imu
+    #
+    #     msg = Imu()
+    #     msg.header.stamp = self._simulation_stamp()
+    #     msg.header.frame_id = self._namespace + '_base_link_frd'
+    #     msg.angular_velocity.x, msg.angular_velocity.y, msg.angular_velocity.z = (
+    #         float(value) for value in data['angular_velocity'])
+    #     msg.linear_acceleration.x, msg.linear_acceleration.y, msg.linear_acceleration.z = (
+    #         float(value) for value in data['linear_acceleration'])
+    #     self.imu_pub.publish(msg)
+    #
+    # def update_gps_data(self, data):
+    #     from geometry_msgs.msg import TwistStamped
+    #     from sensor_msgs.msg import NavSatFix, NavSatStatus
+    #
+    #     msg, velocity = NavSatFix(), TwistStamped()
+    #     msg.header.stamp = self._simulation_stamp()
+    #     msg.header.frame_id = 'map_ned'
+    #     velocity.header.stamp = msg.header.stamp
+    #     velocity.header.frame_id = msg.header.frame_id
+    #     msg.status.status = NavSatStatus.STATUS_FIX
+    #     msg.status.service = NavSatStatus.SERVICE_GPS
+    #     msg.latitude, msg.longitude, msg.altitude = (
+    #         float(data[key]) for key in ('latitude', 'longitude', 'altitude'))
+    #     velocity.twist.linear.x, velocity.twist.linear.y, velocity.twist.linear.z = (
+    #         float(data[key]) for key in ('velocity_north', 'velocity_east', 'velocity_down'))
+    #     self.gps_pub.publish(msg)
+    #     self.gps_vel_pub.publish(velocity)
+    #
+    # def update_mag_data(self, data):
+    #     from sensor_msgs.msg import MagneticField
+    #
+    #     msg = MagneticField()
+    #     msg.header.stamp = self._simulation_stamp()
+    #     msg.header.frame_id = 'base_link_frd'
+    #     msg.magnetic_field.x, msg.magnetic_field.y, msg.magnetic_field.z = (
+    #         float(value) for value in data['magnetic_field'])
+    #     self.mag_pub.publish(msg)
+
     def update_sensor(self, sensor_type, data):
         if sensor_type != SENSOR_TYPE:
             return super().update_sensor(sensor_type, data)

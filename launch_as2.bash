@@ -49,6 +49,7 @@ follow_logs="true"
 follow_camera=""
 follow_drone=""
 simulation_overrides=()
+use_sim_time="true"
 px4_env_file=""
 ardupilot_param_file=""
 autopilot="px4"
@@ -329,6 +330,7 @@ for index in "${!drone_namespaces[@]}"; do
 
     launch_settings=(
         "drone_namespace=$namespace"
+        "use_sim_time=$use_sim_time"
         "simulation_config_file=$simulation_config"
         "simulation_log_file=$simulation_log"
         "px4_env_file=$px4_env_file"

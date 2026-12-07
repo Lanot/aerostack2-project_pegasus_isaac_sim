@@ -5,6 +5,7 @@ require "json"
 video_relay = @settings["video_relay"] == "true"
 video_routes = video_relay ? JSON.parse(File.read(@settings["video_relay_config_file"])) : []
 headless = @settings["headless"] == "true"
+use_sim_time = @settings["use_sim_time"] == "true"
 simulation_log_file = @settings["simulation_log_file"].to_s
 px4_env_file = @settings["px4_env_file"].to_s
 autopilot = @settings.fetch("autopilot", "px4")
@@ -55,8 +56,14 @@ windows:
       layout: tiled
       panes:
       <% video_routes.each do |route| %>
-        - ros2 run video_relay video_relay --ros-args -p topic:=<%= route["topic"].shellescape %> -p host:=<%= route["host"].shellescape %> -p port:=<%= route["port"] %> -r __node:=video_relay_<%= route.fetch("name", route["camera"]) %> -r __ns:=/<%= route["drone"] %>
-      <% end %>
+        - ros2 run video_relay video_relay --ros-args
+            -p topic:=<%= route["topic"].shellescape %>
+            -p host:=<%= route["host"].shellescape %>
+            -p port:=<%= route["port"] %>
+            -r __node:=video_relay_<%= route.fetch("name", route["camera"]) %>
+            -r __ns:=/<%= route["drone"] %>
+            <% if use_sim_time %>-p use_sim_time:=true<% end %>
+        <% end %>
   <% end %>
 
   # Basic Robotics Functions
@@ -109,7 +116,7 @@ windows:
       layout: tiled
       panes:
         - ros2 launch as2_keyboard_teleoperation as2_keyboard_teleoperation_launch.py 
-            namespace:=<%= drone_namespace %> use_sim_time:=true
+            namespace:=<%= drone_namespace %> <% if use_sim_time %>use_sim_time:=true<% end %>
 
   <%- if rosbag %>
   # Rosbag
