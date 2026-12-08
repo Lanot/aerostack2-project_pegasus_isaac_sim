@@ -57,3 +57,8 @@ extension_paths:
 extensions:
   - cesium.omniverse
   - omni.kit.window.script_editor
+
+ros2 launch as2_visualization swarm_viz.launch.py namespace_list:=drone0 rviz_config:=config_ground_station/rviz2_config.rviz drone_model:=quadrotor_base
+
+ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0
+
