@@ -1,0 +1,2 @@
+QGC Mavlink Console run:
+commander calibrate accel quick
