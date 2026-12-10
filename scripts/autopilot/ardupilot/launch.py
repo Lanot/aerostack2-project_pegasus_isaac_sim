@@ -12,11 +12,14 @@ def sitl_command(tool, parameter_file=None):
     command = [
         'python3', f'{tool.ardupilot_dir}/Tools/autotest/sim_vehicle.py',
         '-v', 'ArduCopter', '-f', tool._get_vehicle_frame(), '--model', tool.model,
-        '--console', '--map', '-I', str(tool.vehicle_id),
+        '-I', str(tool.vehicle_id),
         '--sysid', str(tool.vehicle_id + 1),
         '--no-extra-ports',
         '--out', f'udpout:127.0.0.1:{MAVLINK_BASE_PORT + tool.vehicle_id * 10}',
         '--out', f'udpout:127.0.0.1:{QGC_PORT}',
+        # '--console',
+        # '--map',
+        # '--no-mavproxy'
     ]
 
     if parameter_file is not None:
