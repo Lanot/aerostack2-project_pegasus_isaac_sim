@@ -2,6 +2,7 @@
 # {LICENSE}
 """Per-vehicle PX4 launch environment for a Pegasus swarm (import after Kit starts)."""
 import os
+from pathlib import Path
 from autopilot.rangefinder import RangefinderMavlinkMixin
 
 from pegasus.simulator.logic.backends.px4_mavlink_backend import PX4MavlinkBackend
@@ -29,6 +30,13 @@ class NamespacedPX4Backend(RangefinderMavlinkMixin, PX4MavlinkBackend):
                     os.environ.pop('PX4_SIM_MODEL', None)
                 else:
                     os.environ['PX4_SIM_MODEL'] = previous_model
+
+            # rcS sources px4-rc.mavlink through PATH. Prepend our directory
+            # only for this PX4 subprocess, preserving the simulator environment.
+            startup_dir = Path(__file__).resolve().parents[3] / 'config/px4/init.d-posix'
+            tool.environment['PATH'] = os.pathsep.join((
+                str(startup_dir), tool.environment.get('PATH', os.defpath),
+            ))
 
             tool.environment['PX4_UXRCE_DDS_NS'] = self.dds_namespace
             self.px4_tool = tool

@@ -50,6 +50,7 @@ class EnvironmentTests(unittest.TestCase):
         with patch.dict(sys.modules, {module1.__name__: module1, module2.__name__: module2}), \
              patch.dict(os.environ, {'ROS_DOMAIN_ID': '10', 'PX4_UXRCE_DDS_NS': 'original'}):
             spec.loader.exec_module(module)
+            original_path = os.environ.get('PATH')
             Tool.launches = []
             drones = [module.NamespacedPX4Backend(i, name) for i, name in enumerate(('leader', 'wingman'))]
             for drone in drones:
@@ -60,6 +61,14 @@ class EnvironmentTests(unittest.TestCase):
             self.assertTrue(all(env['ROS_DOMAIN_ID'] == '10' for _, env in Tool.launches))
             self.assertIsNot(Tool.launches[0][1], Tool.launches[1][1])
             self.assertEqual(os.environ['PX4_UXRCE_DDS_NS'], 'original')
+
+            startup_dir = str(ROOT / 'config/px4/init.d-posix')
+            for _, env in Tool.launches:
+                path_parts = env['PATH'].split(os.pathsep)
+                self.assertEqual(path_parts[0], startup_dir)
+                self.assertEqual(os.pathsep.join(path_parts[1:]), original_path)
+            self.assertEqual(os.environ.get('PATH'), original_path)
+
             drones[0].stop()
             drones[0].start()
             self.assertEqual(Tool.launches[-1][1]['PX4_UXRCE_DDS_NS'], 'leader')

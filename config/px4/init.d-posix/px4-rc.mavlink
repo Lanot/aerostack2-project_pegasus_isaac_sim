@@ -1,0 +1,8 @@
+#!/bin/sh
+# PX4 rcS selects this project-local script through its PATH.
+# Include the original explicitly: sourcing the bare name here would recurse.
+# shellcheck disable=SC1091,SC2154
+. "${R}etc/init.d-posix/px4-rc.mavlink" || return $?
+
+# Project-specific stream rates; upstream sets the per-instance GCS port above.
+mavlink stream -r 10 -s DISTANCE_SENSOR -u "$udp_gcs_port_local"
