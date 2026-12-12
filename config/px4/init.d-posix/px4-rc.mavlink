@@ -6,3 +6,39 @@
 
 # Project-specific stream rates; upstream sets the per-instance GCS port above.
 mavlink stream -r 10 -s DISTANCE_SENSOR -u "$udp_gcs_port_local"
+
+# Keep the simulated vehicle disarmed, level and stationary during calibration.
+# Run asynchronously so rcS can finish and the simulator can supply IMU data.
+(
+    sleep 3
+    commander calibrate gyro
+
+    # Commander handles calibration asynchronously; allow it to start first.
+    sleep 1
+    calibration_wait=0
+    while :; do
+        calibration_status=$(listener vehicle_status -n 1 2>/dev/null)
+        case "$calibration_status" in
+            *"calibration_enabled: False"*) break ;;
+            *"calibration_enabled: True"*) ;;
+            *)
+                echo "WARN [init] Cannot read calibration status; skipping quick accel calibration" >&2
+                exit 1
+                ;;
+        esac
+
+        if [ "$calibration_wait" -ge 60 ]; then
+            echo "WARN [init] Gyro calibration still busy; skipping quick accel calibration" >&2
+            exit 1
+        fi
+        sleep 1
+        calibration_wait=$((calibration_wait + 1))
+    done
+
+    commander calibrate accel quick
+
+    echo ""
+    echo "OK [init] PX4 Quick Calibration finished." >&2
+    echo ""
+
+) &
