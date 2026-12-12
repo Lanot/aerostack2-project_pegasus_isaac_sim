@@ -38,7 +38,7 @@ mavlink stream -r 10 -s DISTANCE_SENSOR -u "$udp_gcs_port_local"
     commander calibrate accel quick
 
     echo ""
-    echo "OK [init] PX4 Quick Calibration finished." >&2
+    echo "INFO [init] PX4 Quick Calibration finished." >&2
     echo ""
 
 ) &
