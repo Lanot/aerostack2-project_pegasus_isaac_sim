@@ -7,6 +7,7 @@ world_name: "empty"
 #world_spawn_prim: /World/DroneSpawn
 #world_spawn_prim: /World/MyCollection/DroneSpawn
 #world_spawn_prim: DroneSpawn
+# Properties → Add → Physics → Collider : DroneSpawn
 
 origin:
     latitude: 40.4405287
@@ -45,15 +46,8 @@ drones:
   - model_type: "quadrotor_base"
     model_name: "drone0"
     flight_time: 60
-    xyz:
-      - 0.0
-      - 0.0
-      - 0.3
-#    rpy:
-#      - 0.0
-#      - 0.0
-#      - 3.1415927 # Yaw 180°
-#      # - 1.5707963 # Yaw: +90°
+    xyz: [0.0, 0, 0.3]
+    #rpy: [0.0, 0.0, 1.5707963] # 3.1415927 Yaw 180°, 1.5707963 # Yaw: +90°, 3.6651914 +210°
     # Topics are relative to model_name; use video_relays: [] to disable.
     payload:
       - model_type: "gps"
