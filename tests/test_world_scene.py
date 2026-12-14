@@ -27,6 +27,7 @@ class SceneTests(unittest.TestCase):
             config.write_text(yaml.safe_dump(world))
             args = launcher.parse_arguments(['--config', str(config), '--print-config'])
         context = MagicMock()
+        context.get_stage.return_value.GetPrimAtPath.return_value.IsValid.return_value = False
         context.get_stage_loading_status.return_value = (0, 0, 0)
         omni = types.ModuleType('omni')
         omni.usd = types.ModuleType('omni.usd')
@@ -109,6 +110,23 @@ class SceneTests(unittest.TestCase):
                 self.assertTrue(all(c.args[0]['enable_lockstep'] is lockstep for c in backend_calls))
                 self.assertEqual([c.kwargs['namespace'] for c in backend_calls],
                                  ['drone0', 'drone1', 'drone2'])
+
+        # Configured spawn parents are used only when present in the stage.
+        args.no_px4 = True
+        for configured, resolved in (('DroneSpawn', '/World/DroneSpawn'),
+                                     ('LaunchPad', '/World/LaunchPad'),
+                                     ('/World/Site/LaunchPad', '/World/Site/LaunchPad')):
+            args.world['world_spawn_prim'] = configured
+            for exists in (False, True):
+                context.get_stage.return_value.GetPrimAtPath.return_value.IsValid.return_value = exists
+                for drone in args.world['drones']:
+                    scene.spawn_vehicle(MagicMock(), args, drone, False, context)
+                    context.get_stage.return_value.GetPrimAtPath.assert_called_with(resolved)
+                    parent = resolved if exists else '/World'
+                    self.assertEqual(vehicles.Multirotor.call_args.args[0],
+                                     parent + '/' + drone['model_name'])
+        args.world['world_spawn_prim'] = 'DroneSpawn'
+        context.get_stage.return_value.GetPrimAtPath.return_value.IsValid.return_value = False
 
         camera_module = types.ModuleType('pegasus.simulator.logic.graphical_sensors.monocular_camera')
 

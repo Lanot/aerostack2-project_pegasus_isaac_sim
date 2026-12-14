@@ -32,6 +32,18 @@ class WorldTests(unittest.TestCase):
             self.assertEqual(params['target_system_id'], drone['instance'] + 1)
             self.assertTrue(params['use_sim_time'])
 
+    def test_world_spawn_prim_default_and_overrides(self):
+        with tempfile.TemporaryDirectory() as directory:
+            drones = [{'model_name': 'a'}]
+            self.assertEqual(load_world(self.write_world(directory, drones))['world_spawn_prim'],
+                             'DroneSpawn')
+            for value in ('LaunchPad', '/World/Site/LaunchPad'):
+                world = load_world(self.write_world(directory, drones, world_spawn_prim=value))
+                self.assertEqual(world['world_spawn_prim'], value)
+            for value in (None, '', False, 3, [], '../bad', '/World/Bad Name'):
+                with self.subTest(value=value), self.assertRaisesRegex(ValueError, 'world_spawn_prim'):
+                    load_world(self.write_world(directory, drones, world_spawn_prim=value))
+
     def test_arbitrary_names_and_explicit_instance(self):
         with tempfile.TemporaryDirectory() as directory:
             path = self.write_world(directory, [{'model_name': 'leader', 'instance': 4}])

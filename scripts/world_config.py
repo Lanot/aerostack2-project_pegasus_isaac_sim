@@ -62,6 +62,12 @@ def load_world(filename, overrides=None, *, autopilot=None):
     if not isinstance(result['world_name'], str):
         raise ValueError('world_name must be a string')
 
+    result.setdefault('world_spawn_prim', 'DroneSpawn')
+    spawn_prim = result['world_spawn_prim']
+    if (not isinstance(spawn_prim, str) or not re.fullmatch(
+            r'/?[A-Za-z_][A-Za-z0-9_]*(/[A-Za-z_][A-Za-z0-9_]*)*', spawn_prim)):
+        raise ValueError('world_spawn_prim must be a prim name or absolute prim path')
+
     for key, default in (('ros2', True), ('ros2_graphical_sensors', True), ('follow_camera', False)):
         result.setdefault(key, default)
         if not isinstance(result[key], bool):

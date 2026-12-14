@@ -4,6 +4,9 @@
 # ros2: true
 # px4: {enabled: true, autolaunch: true, model: gazebo-classic_iris}
 world_name: "empty"
+#world_spawn_prim: /World/DroneSpawn
+#world_spawn_prim: /World/MyCollection/DroneSpawn
+#world_spawn_prim: DroneSpawn
 
 origin:
     latitude: 40.337494

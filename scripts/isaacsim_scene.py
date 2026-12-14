@@ -292,9 +292,14 @@ def spawn_vehicle(app, args, spec, following, context):
         for backend in config.backends:
             profile_backend(backend, profiler, spec['model_name'])
 
-    vehicle_path = '/World/' + spec['model_name']
-    if context.get_stage().GetPrimAtPath('/World/DroneSpawn').IsValid():
-        vehicle_path = '/World/DroneSpawn/' + spec['model_name']
+    world_spawn_prim = args.world.get('world_spawn_prim', 'DroneSpawn')
+    if not world_spawn_prim.startswith('/'):
+        world_spawn_prim = '/World/' + world_spawn_prim
+
+    if context.get_stage().GetPrimAtPath(world_spawn_prim).IsValid():
+        vehicle_path = world_spawn_prim + '/' + spec['model_name']
+    else:
+        vehicle_path = '/World/' + spec['model_name']
 
     return vehicle_type(vehicle_path, spec.get('usd_path') or ROBOTS[model],
                       spec['instance'], spec['xyz'],

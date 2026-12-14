@@ -12,6 +12,9 @@ instead of passing `--position`. `rpy` is optional and uses radians.
 
 ```yaml
 world_name: empty
+world_spawn_prim: /World/DroneSpawn
+#or other
+# world_spawn_prim: /World/MyCollection/DroneSpawn
 # world_usd: /absolute/path/to/world.usda
 origin:
   latitude: 40.4405287
@@ -51,6 +54,12 @@ relative asset paths resolve against the YAML directory. Stages must be Z-up
 and in meters. `quadrotor_base` maps to Pegasus's Iris asset/dynamics, not an
 identical Gazebo model. Use `pegasus_model` for another Pegasus robot name or
 `usd_path` for a compatible custom multirotor USD.
+
+`world_spawn_prim` defaults to `DroneSpawn`, resolved as `/World/DroneSpawn`.
+A custom name (for example `LaunchPad`) resolves under `/World`; an absolute
+prim path (for example `/World/Site/LaunchPad`) is used directly. When that
+prim exists, drones spawn beneath it as `<prim>/<model_name>`. Otherwise they
+spawn at `/World/<model_name>`. The spawn prim is not created automatically.
 
 Each drone has an independent PX4 process, USD prim and ROS/DDS namespace.
 The launchers generate a per-drone platform configuration from the world file:
