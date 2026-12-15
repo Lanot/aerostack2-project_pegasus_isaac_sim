@@ -1,0 +1,13 @@
+--- a/src/modules/uxrce_dds_client/dds_topics.yaml
++++ b/src/modules/uxrce_dds_client/dds_topics.yaml
+@@ -78,6 +78,10 @@
+     type: px4_msgs::msg::SensorGps
+     rate_limit: 50.
+ 
++  - topic: /fmu/out/vehicle_imu
++    type: px4_msgs::msg::VehicleImu
++    rate_limit: 200.0
++
+   - topic: /fmu/out/vehicle_local_position
+     type: px4_msgs::msg::VehicleLocalPosition
+     rate_limit: 50.

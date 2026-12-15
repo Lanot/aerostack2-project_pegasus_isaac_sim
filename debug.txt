@@ -1,0 +1,43 @@
+# DEBUG TIME
+
+1. Check the simulation clock source
+ros2 topic info /clock --verbose
+ros2 topic echo /clock --once
+
+
+2. Check every ROS node’s setting
+while IFS= read -r node; do
+    printf '\n%s: ' "$node"
+    ros2 param get "$node" use_sim_time
+done < <(ros2 node list)
+
+
+3. Compare timestamps concurrently
+Run these in separate terminals so you can watch them together:
+ros2 topic echo /clock --once
+
+ros2 topic echo /drone0/camera_nadir/color/image_raw \
+  --field header.stamp --qos-reliability best_effort --once
+
+ros2 topic echo /drone0/sensors/imu \
+  --field header.stamp --qos-reliability best_effort --once
+
+ros2 topic echo /drone0/fmu/out/sensor_combined \
+  --field timestamp --qos-reliability best_effort --once
+
+ros2 topic hz /drone0/fmu/out/sensor_combined --use-sim-time
+
+# custom added in dds_topics.yaml
+ros2 topic echo /drone0/fmu/out/vehicle_imu \
+  --field timestamp --qos-reliability best_effort --once
+
+ros2 topic hz /drone0/fmu/out/vehicle_imu --use-sim-time
+
+5. Check PX4 separately
+UXRCE_DDS_SYNCT should be 0 for your intended simulation-time setup.
+This disables synchronization to the agent’s clock; PX4 must still receive its time from the simulator. PX4 Guide (v1.17)
+
+In the PX4 console:
+param show UXRCE_DDS_SYNCT
+listener sensor_combined -n 1
+

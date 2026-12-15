@@ -412,6 +412,25 @@ Remove from `.bashrc` the conda init for the base environment. Source again `.ba
 killall px4
 ```
 
+### Adding PX4 IMU Topic into PX4-Autopilot/src/modules/uxrce_dds_client/dds_topics.yaml
+```
+# dds_topics.yaml
++  - topic: /fmu/out/vehicle_imu
++    type: px4_msgs::msg::VehicleImu
++    rate_limit: 200.0
+
+cd ~/sim/PX4-Autopilot/
+#or
+#cd ~/PX4-Autopilot/
+
+git apply ~/workspaces/aerostack2_ws/src/project_pegasus_isaac_sim/patches/px4-vehicle-imu-200hz.patch
+#or
+#git apply PATH_TO_PATCHES/px4-vehicle-imu-200hz.patch
+
+make px4_sitl_default
+
+```
+
 
 ### Video Relay from ROS2 to QGC via UDP
 ```
@@ -422,3 +441,77 @@ ros2 run video_relay video_relay --ros-args \
   -p host:=127.0.0.1 \
   -p port:=5600
 ```
+
+
+
+## PX4 IMU adapter for OpenVINS
+
+The adapter converts `px4_msgs/msg/VehicleImu` into `sensor_msgs/msg/Imu`.
+It divides `delta_angle` and `delta_velocity` by their respective integration
+intervals in seconds, retaining gravity. It uses best-effort sensor QoS on both
+ends and publishes once per valid input, without a timer or resampling. Invalid
+integration durations, missing timestamps, non-finite values, and clipped
+measurements are skipped with a throttled warning.
+
+Build and source the package:
+
+```bash
+cd ~/workspaces/aerostack2_ws
+colcon build --packages-select project_pegasus_isaac_sim --symlink-install
+source install/setup.bash
+```
+
+Run the installed node:
+
+```bash
+ros2 run project_pegasus_isaac_sim px4_imu_adapter.py \
+  --in fmu/out/vehicle_imu --out slam/in/imu--namespace drone0 \
+  --ros-args -p use_sim_time:=true
+```
+
+Or run the source script without rebuilding:
+
+```bash
+python3 src/project_pegasus_isaac_sim/nodes/px4_imu_adapter.py \
+  --in fmu/out/vehicle_imu --out slam/in/imu--namespace drone0 \
+  --ros-args -p use_sim_time:=true
+```
+
+Equivalent launch command (after building):
+
+```bash
+ros2 launch project_pegasus_isaac_sim px4_imu_adapter.launch.py \
+  in:=fmu/out/vehicle_imu \
+  out:=slam/in/imu \
+  namespace:=drone0
+  
+ros2 topic hz /drone0/slam/in/imu --use-sim-time
+
+ros2 topic echo /drone0/slam/in/imu \
+  --qos-reliability best_effort --once
+```
+
+These commands read `/drone0/fmu/out/vehicle_imu` and publish
+`/drone0/sensors/imu_px4`. Relative names resolve within `namespace`;
+absolute names beginning with `/` remain absolute. Configure OpenVINS to use
+the output topic. Avoid publishing multiple IMU sources on the same output topic.
+
+The default output is PX4's FRD body frame, labelled `imu`.
+`--frame-id` (`frame_id:=` in launch) sets the label; ROS namespaces do not prefix
+TF frame IDs. To convert both vectors to FLU, select `--axes flu` (`axes:=flu`)
+and a suitable frame label. OpenVINS camera-to-IMU extrinsics must describe the
+selected axes; changing a frame label does not rotate the data or publish TF.
+Orientation is unavailable (`orientation_covariance[0] = -1`); angular velocity
+and acceleration covariances remain unknown (all zero).
+
+`timestamp_sample` is converted exactly from microseconds into the ROS header.
+Ensure this timestamp shares the Isaac Sim camera clock. `use_sim_time` does
+not perform that alignment. A known constant clock offset can be supplied using
+`--time-offset SECONDS` (`time_offset:=SECONDS` in launch); it is added to each
+sample timestamp. This does not correct drifting clocks. Receipt time is never
+substituted for acquisition time. Simulation clock rewinds are passed through;
+restart/reset the estimator when restarting the simulation.
+
+The adapter does not enforce 200 Hz. Configure the source and DDS publication
+rate accordingly, and check sample timestamp spacing. A DDS rate limit caps
+output without combining skipped PX4 integration windows.
