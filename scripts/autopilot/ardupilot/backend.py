@@ -28,6 +28,8 @@ class ConfiguredLaunchTool(ArduPilotLaunchTool):
         }))
 
         # Stream message 27 (RAW_IMU) every 5 milliseconds = 200 Hz
+        # It does not work well when QGC is connected, QGC resets FREQ to 2HZ
+        # QGC → Application Settings → Telemetry → Stream Rates
         (Path(self.root_fs.name) / 'message-intervals-chan0.txt').write_text(
             '27 5\n',
             encoding='ascii',

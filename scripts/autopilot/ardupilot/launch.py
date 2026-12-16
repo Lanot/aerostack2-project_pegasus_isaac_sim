@@ -18,6 +18,7 @@ def sitl_command(tool, parameter_file=None):
         '-I', str(tool.vehicle_id),
         '--sysid', str(tool.vehicle_id + 1),
         '--no-extra-ports',
+        '--mavproxy-args=--streamrate=-1', # Don't override extra configuration for RATES: message-intervals-chan0.txt
         '--out', f'udpout:127.0.0.1:{MAVLINK_BASE_PORT + tool.vehicle_id * 10}',
         '--out', f'udpout:127.0.0.1:{QGC_PORT}',
         '--out', f'udpout:127.0.0.1:{MAVROS_BASE_PORT + tool.vehicle_id * 10}',

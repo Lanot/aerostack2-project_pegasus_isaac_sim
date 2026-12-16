@@ -461,30 +461,8 @@ colcon build --packages-select project_pegasus_isaac_sim --symlink-install
 source install/setup.bash
 ```
 
-Run the installed node:
-
+Check Bridged IMU output
 ```bash
-ros2 run project_pegasus_isaac_sim px4_imu_adapter.py \
-  --in fmu/out/vehicle_imu --out bridge/out/imu--namespace drone0 \
-  --ros-args -p use_sim_time:=true
-```
-
-Or run the source script without rebuilding:
-
-```bash
-python3 src/project_pegasus_isaac_sim/nodes/px4_imu_adapter.py \
-  --in fmu/out/vehicle_imu --out bridge/out/imu--namespace drone0 \
-  --ros-args -p use_sim_time:=true
-```
-
-Equivalent launch command (after building):
-
-```bash
-ros2 launch project_pegasus_isaac_sim px4_imu_adapter.launch.py \
-  in:=fmu/out/vehicle_imu \
-  out:=bridge/out/imu \
-  namespace:=drone0
-  
 ros2 topic hz /drone0/bridge/out/imu --use-sim-time
 
 ros2 topic echo /drone0/bridge/out/imu \
