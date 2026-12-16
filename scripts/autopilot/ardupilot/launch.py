@@ -6,6 +6,9 @@
 # Keep the simulator receiver separate from QGC's wildcard UDP listener.
 MAVLINK_BASE_PORT = 14600
 QGC_PORT = 14550
+# A separate receiver for MAVROS; Pegasus owns MAVLINK_BASE_PORT + instance * 10.
+# MAVLINK_BASE_PORT + 1
+MAVROS_BASE_PORT = 14601
 
 
 def sitl_command(tool, parameter_file=None):
@@ -17,6 +20,7 @@ def sitl_command(tool, parameter_file=None):
         '--no-extra-ports',
         '--out', f'udpout:127.0.0.1:{MAVLINK_BASE_PORT + tool.vehicle_id * 10}',
         '--out', f'udpout:127.0.0.1:{QGC_PORT}',
+        '--out', f'udpout:127.0.0.1:{MAVROS_BASE_PORT + tool.vehicle_id * 10}',
         # '--console',
         # '--map',
         # '--no-mavproxy'

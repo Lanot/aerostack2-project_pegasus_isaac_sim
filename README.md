@@ -465,7 +465,7 @@ Run the installed node:
 
 ```bash
 ros2 run project_pegasus_isaac_sim px4_imu_adapter.py \
-  --in fmu/out/vehicle_imu --out fmu/filtered/imu--namespace drone0 \
+  --in fmu/out/vehicle_imu --out bridge/out/imu--namespace drone0 \
   --ros-args -p use_sim_time:=true
 ```
 
@@ -473,7 +473,7 @@ Or run the source script without rebuilding:
 
 ```bash
 python3 src/project_pegasus_isaac_sim/nodes/px4_imu_adapter.py \
-  --in fmu/out/vehicle_imu --out fmu/filtered/imu--namespace drone0 \
+  --in fmu/out/vehicle_imu --out bridge/out/imu--namespace drone0 \
   --ros-args -p use_sim_time:=true
 ```
 
@@ -482,12 +482,12 @@ Equivalent launch command (after building):
 ```bash
 ros2 launch project_pegasus_isaac_sim px4_imu_adapter.launch.py \
   in:=fmu/out/vehicle_imu \
-  out:=fmu/filtered/imu \
+  out:=bridge/out/imu \
   namespace:=drone0
   
-ros2 topic hz /drone0/fmu/filtered/imu --use-sim-time
+ros2 topic hz /drone0/bridge/out/imu --use-sim-time
 
-ros2 topic echo /drone0/fmu/filtered/imu \
+ros2 topic echo /drone0/bridge/out/imu \
   --qos-reliability best_effort --once
 ```
 

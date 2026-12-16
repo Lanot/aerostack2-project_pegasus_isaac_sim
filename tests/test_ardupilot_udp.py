@@ -1,6 +1,6 @@
 # Copyright {YEAR} {COMPANY}
 # {LICENSE}
-"""Distinct localhost destinations for Pegasus and QGroundControl."""
+"""Distinct localhost destinations for Pegasus, QGroundControl and MAVROS."""
 from pathlib import Path
 import sys
 import types
@@ -25,7 +25,9 @@ def tool(instance):
 def test_outputs_are_unique_and_qgc_port_is_not_simulator_port(instance, parameter_file):
     command = sitl_command(tool(instance), parameter_file)
     outputs = [command[i + 1] for i, arg in enumerate(command) if arg == '--out']
-    assert outputs == [f'udpout:127.0.0.1:{14600 + instance * 10}', 'udpout:127.0.0.1:14550']
+    assert outputs == [f'udpout:127.0.0.1:{14600 + instance * 10}',
+                       'udpout:127.0.0.1:14550',
+                       f'udpout:127.0.0.1:{14601 + instance * 10}']
     assert len(set(outputs)) == len(outputs)
     assert '--no-extra-ports' in command
     assert ('--add-param-file' in command) == (parameter_file is not None)
