@@ -11,7 +11,8 @@ FRAME_TYPE	1
 # 125 Hz loop requires 225 Hz gyro updates. Takes effect after SITL restart.
 # SCHED_LOOP_RATE 400 # -Default
 # SCHED_LOOP_RATE 225
-SCHED_LOOP_RATE 125
+# SCHED_LOOP_RATE 125
+SCHED_LOOP_RATE 250
 
 # ---------------------------------------------------------------------------------------- #
 # MAVLink rangefinder from Isaac Sim collision geometry (replaces fake sonar).

@@ -98,11 +98,13 @@ def load_world(filename, overrides=None, *, autopilot=None):
         raise ValueError('simulation.physics_threads must be -1 or a nonnegative integer')
     if not isinstance(simulation['direct_tensors'], bool):
         raise ValueError('simulation.direct_tensors must be a boolean')
+
     for key, default in (('physics_hz', 250), ('render_hz', 50)):
         simulation.setdefault(key, default)
         value = simulation[key]
         if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
             raise ValueError(f'simulation.{key} must be a positive integer')
+
     simulation.setdefault('profile', False)
     if not isinstance(simulation['profile'], bool):
         raise ValueError('simulation.profile must be a boolean')

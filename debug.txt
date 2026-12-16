@@ -41,3 +41,10 @@ In the PX4 console:
 param show UXRCE_DDS_SYNCT
 listener sensor_combined -n 1
 
+
+
+# Stream message 27 (RAW_IMU) every 5 milliseconds = 200 Hz
+for pid in $(pgrep -x arducopter); do
+  echo "/proc/$pid/cwd → $(readlink -f /proc/$pid/cwd)"
+  cat "/proc/$pid/cwd/message-intervals-chan0.txt"
+done

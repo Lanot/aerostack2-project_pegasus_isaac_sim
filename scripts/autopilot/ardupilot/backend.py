@@ -27,6 +27,12 @@ class ConfiguredLaunchTool(ArduPilotLaunchTool):
             'project': str(PROJECT_ROOT), 'instance': vehicle_id,
         }))
 
+        # Stream message 27 (RAW_IMU) every 5 milliseconds = 200 Hz
+        (Path(self.root_fs.name) / 'message-intervals-chan0.txt').write_text(
+            '27 5\n',
+            encoding='ascii',
+        )
+
     def kill_ardupilot(self):
         cleanup(instance=self.vehicle_id)
         if self.ardupilot_process is not None:
