@@ -202,7 +202,7 @@ def spawn_vehicle(app, args, spec, following, context):
             'namespace_exact': spec.get('sensor_namespace', spec['model_name']),
             'pub_sensors': True,
             'pub_graphical_sensors': args.world['ros2_graphical_sensors'],
-            'pub_state': False,
+            'pub_state': True,
             'sub_control': False,
             'pub_tf': True,
         }))

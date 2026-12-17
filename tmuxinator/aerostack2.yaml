@@ -47,6 +47,16 @@ windows:
       # Start one simulator for the entire configured world.
       <% if base_launch %>
         - set -o pipefail; PYTHONUNBUFFERED=1 <% if autopilot == "px4" && !px4_env_file.empty? %>bash scripts/with_px4_env.bash <%= px4_env_file.shellescape %> <% end %>bash launch_isaacsim.bash --autopilot=<%= autopilot.shellescape %> <% if autopilot == "px4" && !px4_env_file.empty? %>--px4-env-file <%= px4_env_file.shellescape %><% end %> <% if autopilot == "ardupilot" && !ardupilot_param_file.empty? %>--ardupilot-param-file <%= ardupilot_param_file.shellescape %><% end %> <% unless px4_dir.empty? %>--px4-dir <%= px4_dir.shellescape %> <% end %><% unless ardupilot_dir.empty? %>--ardupilot-dir <%= ardupilot_dir.shellescape %> <% end %><% if headless %>--headless <% end %><% if follow_camera == "true" %>--follow-camera <% elsif follow_camera == "false" %>--no-follow-camera <% end %><% unless follow_drone.empty? %>--follow-drone <%= follow_drone.shellescape %> <% end %>--config "<%= simulation_config_file %>"<% unless simulation_log_file.empty? %> 2>&1 | tee -a <%= simulation_log_file.shellescape %><% end %>
+        #TRANSFORMS
+        - >-
+          ros2 run tf2_ros static_transform_publisher
+          --x 0 --y 0 --z 0
+          --roll 0 --pitch 0 --yaw 0
+          --frame-id map
+          --child-frame-id global
+          --ros-args
+          -r __node:=map_global_tf
+          -p use_sim_time:=<%= use_sim_time %>
       <% end %>
       # One DDS agent serves all PX4 instances in this world.
       <% if micro_xrce_agent && autopilot == "px4" %>
@@ -100,6 +110,7 @@ windows:
           -r __ns:=/<%= drone_namespace %>
           -p use_sim_time:=<%= use_sim_time %>
       <% end %>
+        #
         - AEROSTACK2_SIMULATION_DRONE_ID=<%= drone_namespace %> ros2 launch as2_platform_pixhawk pixhawk_launch.py
             namespace:=<%= drone_namespace %>
             platform_config_file:="<%= platform_config_file %>"
