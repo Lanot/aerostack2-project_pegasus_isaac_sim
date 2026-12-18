@@ -247,12 +247,62 @@ Visualization Manager:
         {}
       Update Interval: 0
       Value: false
-    - Class: rviz_default_plugins/Camera
+    - Alpha: 1
+      Blocks: 3
+      Class: rviz_satellite/AerialMap
+      Draw Behind: true
+      ENU Aligned Reference Frame: map_ned
+      Enabled: false
+      Name: AerialMap
+      Object URI: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}&scale=1"
+      TF tolerance: 0.10000000149011612
+      Timeout: 3
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: sensors/gps
+      Use Local Map:
+        Meter per Pixel (Zoom 0): 0
+        Origin CRS: ""
+        "Origin X ": 0
+        "Origin Y ": 0
+        Value: false
+      Value: true
+      Visualize in UTM Frame: false
+      Zoom: 19
+#    - Class: rviz_default_plugins/Camera
+#      Enabled: false
+#      Far Plane Distance: 100
+#      Image Rendering: background and overlay
+#      Name: Camera
+#      Overlay Alpha: 0.5
+#      Topic:
+#        Depth: 5
+#        Durability Policy: Volatile
+#        History Policy: Keep Last
+#        Reliability Policy: Reliable
+#        Value: /drone0/camera/color/image_raw
+#      Value: true
+#      Visibility:
+#        CameraNadir: true
+#        Grid: true
+#        HistoryPoses: true
+#        Marker: true
+#        Path: true
+#        ReferencePose: true
+#        RobotModel: true
+#        TF: true
+#        Value: true
+#      Zoom Factor: 1
+    - Class: rviz_default_plugins/Image
       Enabled: true
-      Far Plane Distance: 100
-      Image Rendering: background and overlay
-      Name: Camera
-      Overlay Alpha: 0.5
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: Camera Front
+      Normalize Range: true
       Topic:
         Depth: 5
         Durability Policy: Volatile
@@ -260,23 +310,13 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /drone0/camera/color/image_raw
       Value: true
-      Visibility:
-        CameraNadir: true
-        Grid: true
-        HistoryPoses: true
-        Marker: true
-        Path: true
-        ReferencePose: true
-        RobotModel: true
-        TF: true
-        Value: true
-      Zoom Factor: 1
-    - Class: rviz_default_plugins/Camera
+    - Class: rviz_default_plugins/Image
       Enabled: true
-      Far Plane Distance: 100
-      Image Rendering: background and overlay
-      Name: CameraNadir
-      Overlay Alpha: 0.5
+      Max Value: 1
+      Median window: 5
+      Min Value: 0
+      Name: Camera Nadir
+      Normalize Range: true
       Topic:
         Depth: 5
         Durability Policy: Volatile
@@ -284,17 +324,6 @@ Visualization Manager:
         Reliability Policy: Reliable
         Value: /drone0/camera_nadir/color/image_raw
       Value: true
-      Visibility:
-        Camera: true
-        Grid: true
-        HistoryPoses: true
-        Marker: true
-        Path: true
-        ReferencePose: true
-        RobotModel: true
-        TF: true
-        Value: true
-      Zoom Factor: 1
     - Alpha: 1
       Buffer Length: 1
       Class: rviz_default_plugins/Path
