@@ -58,11 +58,9 @@ extensions:
   - cesium.omniverse
   - omni.kit.window.script_editor
 
-ros2 launch as2_visualization swarm_viz.launch.py drone_model:=quadrotor_base namespace_list:=drone0 \
-  rviz_config:=config_ground_station/rviz2_config.rviz
 
 ros2 launch as2_visualization swarm_viz.launch.py drone_model:=quadrotor_base namespace_list:=drone0 \
-  rviz_config:=/home/tolik/workspaces/aerostack2_ws/src/project_pegasus_isaac_sim/config_ground_station/rviz2_config.rviz
+  rviz_config:=$AEROSTACK2_WS/src/project_pegasus_isaac_sim/config_ground_station/rviz2_config.rviz
 
 
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0

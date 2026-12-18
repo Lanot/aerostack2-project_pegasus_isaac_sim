@@ -12,6 +12,7 @@ setup(
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml', 'LICENSE']),
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
+        ('share/' + package_name + '/config_ground_station', glob('config_ground_station/*.*')),
     ],
     scripts=glob('nodes/*.py'),
     install_requires=['setuptools'],
