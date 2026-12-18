@@ -76,3 +76,98 @@ ros2 run topic_tools transform \
   --ros-args \
   -r __ns:=/drone0 \
   -p use_sim_time:=true
+
+
+
+
+ros2 param get /drone0/openvins use_sim_time
+
+ros2 run rqt_image_view rqt_image_view --use-sim-time
+
+Select /drone0/trackhist and inspect persistent feature tracks.
+Then observe:
+ros2 node info /drone0/openvins
+ros2 param get /drone0/openvins config_path
+ros2 param get /drone0/rviz2 use_sim_time
+
+ros2 topic echo /drone0/points_slam --field width --use-sim-time
+ros2 topic echo /drone0/points_msckf --field width --use-sim-time
+
+
+PX4 Gyro + Accel combined
+ros2 topic hz /drone0/fmu/out/sensor_combined --use-sim-time
+
+Custom Gyro + Accel combined
+ros2 topic hz /drone0/bridge/out/imu --use-sim-time
+
+
+
+# -------------------------------------------------------------------------------------------------------------------- #
+Check if TF converts NED ↔ ENU:
+x_map =  y_map_ned   → East
+y_map =  x_map_ned   → North
+z_map = -z_map_ned   → Up
+
+
+ros2 run tf2_ros tf2_echo map map_ned
+[INFO] [1797510135.126096212] [tf2_echo]: Waiting for transform map ->  map_ned: Invalid frame ID "map" passed to canTransform argument target_frame - frame does not exist
+At time 0.0
+- Translation: [0.000, 0.000, 0.000]
+- Rotation: in Quaternion (xyzw) [0.707, 0.707, 0.000, 0.000]
+- Rotation: in RPY (radian) [3.142, -0.000, 1.571]
+- Rotation: in RPY (degree) [180.000, -0.000, 90.000]
+- Matrix:
+  0.000  1.000  0.000  0.000
+  1.000 -0.000  0.000  0.000
+  0.000  0.000 -1.000  0.000
+  0.000  0.000  0.000  1.000
+
+# -------------------------------------------------------------------------------------------------------------------- #
+
+ros2 topic echo /drone0/odomimu --field header --once
+
+ros2 run tf2_ros tf2_echo map map_ned --ros-args -p use_sim_time:=true
+ros2 run tf2_ros tf2_echo global imu --ros-args -p use_sim_time:=true
+
+ros2 run tf2_ros tf2_echo earth camera   --ros-args -p use_sim_time:=true
+ros2 run tf2_ros tf2_echo earth camera_nadir   --ros-args -p use_sim_time:=true
+
+# -------------------------------------------------------------------------------------------------------------------- #
+ros2 run tf2_ros static_transform_publisher \
+  --x 0 --y 0 --z 0 \
+  --roll 0 --pitch 0 --yaw 0 \
+  --frame-id map \
+  --child-frame-id global
+
+
+Component	What it provides
+Pegasus / Isaac Sim	Drone pose in map
+OpenVINS	Estimated IMU pose in its local global frame
+static_transform_publisher	Publishes the transform values supplied to it
+Alignment node—currently missing	Calculates the relationship between map and global
+
+
+
+The map → map_ned transform is a fixed ENU ↔ NED conversion:
+ros2 run tf2_ros static_transform_publisher \
+  --x 0 --y 0 --z 0 \
+  --roll 3.141592653589793 \
+  --pitch 0 \
+  --yaw 1.5707963267948966 \
+  --frame-id map \
+  --child-frame-id map_ned \
+  --ros-args -r __node:=map_ned_tf
+
+It gives:
+North =  map Y
+East  =  map X
+Down  = -map Z
+
+
+# -------------------------------------------------------------------------------------------------------------------- #
+Gyroscope → orientation
+Accelerometer + orientation − gravity → acceleration in the world frame
+Acceleration integrated over time → velocity
+Velocity integrated over time → position
+
+
