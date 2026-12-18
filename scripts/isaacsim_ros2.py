@@ -8,6 +8,8 @@ from rangefinder import SENSOR_TYPE
 from pegasus.simulator.logic.backends.ros2_backend import ROS2Backend
 
 from builtin_interfaces.msg import Time
+from geometry_msgs.msg import TransformStamped
+from tf2_ros.static_transform_broadcaster import StaticTransformBroadcaster
 from isaacsim.core.simulation_manager import SimulationManager
 
 from sensor_msgs.msg import Range
@@ -24,8 +26,10 @@ class IsaacSim6ROS2Backend(ROS2Backend):
     def __init__(self, vehicle_id, num_rotors=4, config=None):
         config = dict(config or {})
         self._exact_namespace = config.get('namespace_exact')
+        self._camera_parent_frame = config.get('camera_parent_frame')
         self._range_publishers = {}
         super().__init__(vehicle_id=vehicle_id, num_rotors=num_rotors, config=config)
+        self._camera_tf_broadcaster = StaticTransformBroadcaster(self.node)
 
         from rclpy.parameter import Parameter
 
@@ -126,7 +130,41 @@ class IsaacSim6ROS2Backend(ROS2Backend):
             {keys.CREATE_NODES: nodes, keys.CONNECT: connections, keys.SET_VALUES: values},
         )
 
+    def _publish_camera_transform(self, data):
+        """Attach the image frame to the AS2 body using the actual optical pose.
+
+        Cameras are parented directly below the vehicle body. Isaac returns
+        scalar-first quaternions; geometry_msgs uses separate x/y/z/w fields.
+        The child name must match both Image and CameraInfo header.frame_id.
+        """
+        namespace = self._exact_namespace or self._namespace + str(self._id)
+        # The legacy ROS-axis conversion passes CUDA tensors to NumPy/SciPy.
+        # Read the USD pose without that conversion. ROS optical axes differ
+        # from USD by 180 degrees about X: q_ros = q_usd * (w=0, x=1, y=0, z=0).
+        position, usd_quaternion = data['camera'].get_local_pose(camera_axes='usd')
+        w, x, y, z = (float(value) for value in usd_quaternion)
+        quaternion = (-x, w, z, -y)  # scalar-first
+        transform = TransformStamped()
+        transform.header.stamp = self._get_new_stamp()
+        transform.header.frame_id = (
+            self._camera_parent_frame or namespace.strip('/') + '/base_link'
+        )
+        transform.child_frame_id = data['camera_name']
+        transform.transform.translation.x = float(position[0])
+        transform.transform.translation.y = float(position[1])
+        transform.transform.translation.z = float(position[2])
+        transform.transform.rotation.w = float(quaternion[0])
+        transform.transform.rotation.x = float(quaternion[1])
+        transform.transform.rotation.y = float(quaternion[2])
+        transform.transform.rotation.z = float(quaternion[3])
+        self._camera_tf_broadcaster.sendTransform(transform)
+        self.node.get_logger().info(
+            f'Camera TF published: {transform.header.frame_id} -> '
+            f'{transform.child_frame_id}'
+        )
+
     def add_monocular_camera_writter(self, data):
+        self._publish_camera_transform(data)
         name = data['camera_name']
         helpers = [
             ('RGB', 'ROS2CameraHelper', name + '/color/image_raw', 'rgb'),

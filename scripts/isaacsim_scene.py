@@ -200,6 +200,7 @@ def spawn_vehicle(app, args, spec, following, context):
         from isaacsim_ros2 import IsaacSim6ROS2Backend
         config.backends.append(IsaacSim6ROS2Backend(vehicle_id=spec['instance'], config={
             'namespace_exact': spec.get('sensor_namespace', spec['model_name']),
+            'camera_parent_frame': spec['model_name'].strip('/') + '/base_link',
             'pub_sensors': True,
             'pub_graphical_sensors': args.world['ros2_graphical_sensors'],
             'pub_state': True,
