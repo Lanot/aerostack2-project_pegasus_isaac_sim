@@ -1,3 +1,6 @@
+colcon build --symlink-install \
+  --packages-select project_pegasus_isaac_sim
+
 Swarm mode creates a separate tmux session per drone, but attaches your terminal only to the first one.
 Inside tmux, press Ctrl+B, release, then press S. Select drone1, drone2, etc. using the arrow keys and Enter.
 ./launch_as2.bash -m -x --config ./config/custom_world_swarm.yaml
