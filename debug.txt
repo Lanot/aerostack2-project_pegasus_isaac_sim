@@ -171,3 +171,28 @@ Acceleration integrated over time → velocity
 Velocity integrated over time → position
 
 
+
+
+
+
+The left/right images are rendered color images. color: false disables the additional color camera, not the stereo images.
+Keep render_hz: 25 or another multiple of 25.
+
+For OpenVINS, configure:
+use_stereo: true
+max_cameras: 2
+Generate the new camera chain for your PX4 FRD IMU:
+
+python3 /home/tolik/sim/IsaacSim-Extensions/PegasusSimulator/tools/camera_rig_calibration.py \
+  --world /home/tolik/workspaces/aerostack2_ws/src/project_pegasus_isaac_sim/config/custom_world.yaml \
+  --camera camera_nadir \
+  --imu-axes frd \
+  > /tmp/kalibr_stereo.yaml
+
+Use that generated chain in OpenVINS and retain /drone0/bridge/out/imu as its IMU input. Restart Isaac Sim after changing the payload.
+
+
+# Debug IMU
+PX4’s = FRD IMU axes
+ArduPilot/MAVROS = FLU axes
+

@@ -78,3 +78,86 @@ commander calibrate accel quick
 commander calibrate gyro
 
 ros2 launch as2_open_vins_isaac_sim openvins.launch.py namespace:=drone0 rviz:=true use_sim_time:=true
+
+
+# STEREO CAMERA
+ros2 topic list | grep stereo_camera_nadir
+
+/drone0/stereo_camera_nadir/left/camera_info
+/drone0/stereo_camera_nadir/left/image_raw
+/drone0/stereo_camera_nadir/right/camera_info
+/drone0/stereo_camera_nadir/right/image_raw
+
+
+# RGB-D CAMERA
+ros2 topic list | grep realsense
+
+/drone0/realsense_camera_nadir/aligned_depth_to_color/camera_info
+/drone0/realsense_camera_nadir/aligned_depth_to_color/image_raw
+/drone0/realsense_camera_nadir/color/camera_info
+/drone0/realsense_camera_nadir/color/image_raw
+/drone0/realsense_camera_nadir/depth/camera_info
+/drone0/realsense_camera_nadir/depth/image_rect_raw
+/drone0/realsense_camera_nadir/left/camera_info
+/drone0/realsense_camera_nadir/left/image_raw
+/drone0/realsense_camera_nadir/right/camera_info
+/drone0/realsense_camera_nadir/right/image_raw
+
+ros2 topic echo /drone0/realsense_camera_nadir/color/camera_info
+header:
+  stamp:
+    sec: 8
+    nanosec: 0
+  frame_id: drone0_realsense_camera_nadir_color_optical_frame
+height: 480
+width: 640
+distortion_model: plumb_bob
+d:
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+- 0.0
+k:
+- 417.0321044921875
+- 0.0
+- 320.0
+- 0.0
+- 417.0321044921875
+- 240.0
+- 0.0
+- 0.0
+- 1.0
+r:
+- 1.0
+- 0.0
+- 0.0
+- 0.0
+- 1.0
+- 0.0
+- 0.0
+- 0.0
+- 1.0
+p:
+- 417.0321044921875
+- 0.0
+- 320.0
+- 0.0
+- 0.0
+- 417.0321044921875
+- 240.0
+- 0.0
+- 0.0
+- 0.0
+- 1.0
+- 0.0
+binning_x: 0
+binning_y: 0
+roi:
+  x_offset: 0
+  y_offset: 0
+  height: 0
+  width: 0
+  do_rectify: false
+---
+

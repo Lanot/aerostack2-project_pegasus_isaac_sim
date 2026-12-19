@@ -68,12 +68,15 @@ windows:
             namespace:=<%= drone_namespace.shellescape %>
             fcu_url:="udp://127.0.0.1:<%= mavros_port %>@"
             tgt_system:=<%= mavros_system_id %>
+
         # BRIDGE: `/namespace/bridge/out/imu`
-        - ros2 run topic_tools relay mavros/imu/data_raw bridge/out/imu
+        #  mavros/imu/data_raw uses the FLU (Forward-Left-Up) body frame convention
+        - ros2 run topic_tools relay mavros/imu/data_raw bridge/fmu/out/imu
             --ros-args
             -r __ns:=/<%= drone_namespace %>
             -p use_sim_time:=<%= use_sim_time %>
-        # Reapply RAW_IMU at 200 Hz every 5 wall-clock seconds after QGC overrides.
+
+#        # Reapply RAW_IMU at 200 Hz every 5 wall-clock seconds after QGC overrides.
 #        - >-
 #          ros2 service call /<%= drone_namespace %>/mavros/set_message_interval
 #          mavros_msgs/srv/MessageInterval
@@ -82,10 +85,10 @@ windows:
 
       <% elsif autopilot == "px4" %>
         # BRIDGE: `bridge/out/imu`
-        # Convert PX4 integration VehicleImu to Imu; preserve sample timestamps and FRD axes.
+        # Convert PX4 integration VehicleImu to Imu; preserve sample timestamps and FRD axes. r
         - >-
           ros2 run topic_tools transform
-          fmu/out/vehicle_imu bridge/out/imu sensor_msgs/msg/Imu
+          fmu/out/vehicle_imu bridge/fmu/out/imu sensor_msgs/msg/Imu
           "sensor_msgs.msg.Imu(
           header=std_msgs.msg.Header(
           stamp=builtin_interfaces.msg.Time(
@@ -109,6 +112,7 @@ windows:
           --ros-args
           -r __ns:=/<%= drone_namespace %>
           -p use_sim_time:=<%= use_sim_time %>
+
       <% end %>
         #
         - AEROSTACK2_SIMULATION_DRONE_ID=<%= drone_namespace %> ros2 launch as2_platform_pixhawk pixhawk_launch.py

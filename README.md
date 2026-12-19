@@ -493,3 +493,95 @@ restart/reset the estimator when restarting the simulation.
 The adapter does not enforce 200 Hz. Configure the source and DDS publication
 rate accordingly, and check sample timestamp spacing. A DDS rate limit caps
 output without combining skipped PX4 integration windows.
+# Stereo and RGB-D camera payloads
+
+The Pegasus extension must include the camera-rig implementation. Supported
+payload types are `stereo_camera` (left/right), `rgbd_camera` (co-located RGB and
+depth), and `realsense_camera` (left/right, RGB, depth and optional rig IMU).
+Existing mono camera payloads are unchanged.
+
+An executable world example is provided in `config/camera_rig_world.yaml`:
+
+```bash
+./launch_as2.bash --config config/camera_rig_world.yaml --autopilot px4 -x
+```
+
+This empty-world example checks sensor wiring and depth. For VIO, put the new
+payload in your textured custom world; a uniform empty plane cannot supply the
+corners that visual tracking needs.
+
+To add one to your custom world's `payload` list:
+
+```yaml
+- model_type: realsense_camera
+  model_name: camera_nadir
+  config:
+    model: d455                  # d435, d435i, d455; generic is also supported
+    position: [0.30, 0.05, -0.025]
+    orientation: [0.0, 90.0, 0.0] # ZYX degrees in FLU; +90 pitch points down
+    frequency: 25
+    resolution: [640, 480]
+    color_resolution: [640, 480]
+    clipping_range: [0.01, 100.0]
+    depth: true
+    aligned_depth: true
+    pointcloud: false
+    ros_only: true
+    imu: {enabled: true, frequency: 250}
+```
+
+Remove/rename a previous camera with the same model_name before adding a rig.
+All camera names must be unique within a drone, including nested fixed gimbals.
+The new rig convention correctly uses wxyz camera quaternions; use **positive
+90-degree pitch** for nadir. The legacy monocular camera is not reinterpreted.
+
+Use `model_type: stereo_camera` for a stereo-only payload (`color` and `depth`
+default off, baseline defaults to 0.10 m). Use `rgbd_camera` for a single color
+view plus metric depth. RealSense-style D435/D435i presets have 0.050 m baseline,
+and D455 has 0.095 m. D435i/D455 enable a mounted FLU IMU by default; disable it
+with `imu: {enabled: false}` if using your existing FCU IMU. The default optional
+IMU rate is 250 Hz and must divide physics_hz. A 25 Hz camera requires rendering
+at a multiple of 25 Hz; for 30 Hz use render_hz 30/60/etc.
+
+These are ideal geometry/renderer-depth presets, not RealSense firmware or IR
+noise emulation. Intrinsics, baseline, RGB offset and IMU noise are configurable.
+The RGB view defaults to the rig centre rather than an undocumented factory
+offset. Stereo images are rendered color images on `left/image_raw` and
+`right/image_raw`; they are not synthetic infrared sensor measurements.
+
+Topics under `/drone0/camera_nadir` include:
+
+* `left/image_raw`, `right/image_raw` and their `camera_info` topics.
+* `color/image_raw`, `color/camera_info`.
+* `depth/image_rect_raw`, `depth/camera_info` (`32FC1` optical depth in metres).
+* `aligned_depth_to_color/image_raw` and `camera_info`, rendered from the RGB view.
+* Optional `depth/points` and `imu`.
+
+Native paired CameraInfo provides stereo R/P. Use image_proc when a consumer
+requires images explicitly remapped to that rectified projection. OpenVINS can
+use the raw stereo topics with the calibration exporter in the Pegasus repo:
+
+```bash
+python3 /path/to/PegasusSimulator/tools/camera_rig_calibration.py \
+  --world config/camera_rig_world.yaml --camera camera_nadir --imu-axes frd \
+  > /tmp/kalibr_imucam_chain.yaml
+```
+
+Use `--imu-axes flu` for MAVROS or `--imu-axes rig` for the camera's own FLU IMU.
+For stereo OpenVINS set `use_stereo: true` and `max_cameras: 2`. Rendered RGB-D
+depth is intended for consumers supporting a depth image; standard OpenVINS
+does not directly fuse it.
+
+After building this ROS package, check a running D455 rig:
+
+```bash
+ros2 run project_pegasus_isaac_sim check_camera_rig.py \
+  --namespace drone0 --camera camera_nadir --mode realsense --baseline 0.095 --imu
+```
+
+The read-only checker verifies common image timestamps, optical TF baseline,
+CameraInfo frames/dimensions/projection, finite depth and optional IMU timing.
+Static camera/IMU TF is independent of vehicle state publication; the FLU parent
+frame `drone0_base_link` must still be connected by your normal vehicle TF source.
+
+Offline world-validation tests: `python3 -m unittest discover -s tests -p test_camera_payloads.py -v`.

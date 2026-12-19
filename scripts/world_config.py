@@ -14,6 +14,7 @@ from autopilot.config import validate_world_config as validate_autopilot_config
 from autopilot.files import resolve_tuning_files
 from sensor_rates import validate_sensor_rates
 from rangefinder import MODEL_TYPE as RANGEFINDER, rangefinder_settings
+from camera_payloads import CAMERA_TYPES, validate_rig
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -216,9 +217,17 @@ def load_world(filename, overrides=None, *, autopilot=None):
             # Older ArduPilot MAVLink drivers select by orientation, not ID.
             if len({r['orientation'] for r in ranges}) != len(ranges):
                 raise ValueError('ArduPilot MAVLink rangefinders need distinct orientations')
+        camera_names = set()
         for sensor in sensors:
-            if sensor['model_type'] in ('hd_camera', 'camera', 'monocular_camera'):
+            if sensor['model_type'] in CAMERA_TYPES:
+                name = sensor.get('model_name', 'camera')
+                if not isinstance(name, str) or not re.fullmatch(r'[A-Za-z_][A-Za-z0-9_]*', name):
+                    raise ValueError('Camera model_name must be a ROS/USD identifier')
+                if name in camera_names:
+                    raise ValueError(f'{drone["model_name"]}: duplicate camera model_name {name}')
+                camera_names.add(name)
                 camera_frequency(sensor, result['simulation']['render_hz'], drone['model_name'])
+                validate_rig(sensor, simulation['physics_hz'])
                 if sensor.get('config', {}).get('ros_only', False) and not (
                     result['ros2'] and result['ros2_graphical_sensors']
                 ):
@@ -243,7 +252,7 @@ def payloads(drone, *, warn_gimbals=True):
                 child = item.get('payload', [])
                 yield from visit([child] if isinstance(child, dict) else child)
 
-            elif kind in ('gps', 'hd_camera', 'camera', 'monocular_camera', 'lidar', 'lidar3d', 'gpu_lidar', RANGEFINDER):
+            elif kind in ('gps', *CAMERA_TYPES, 'lidar', 'lidar3d', 'gpu_lidar', RANGEFINDER):
                 yield item
 
             else:

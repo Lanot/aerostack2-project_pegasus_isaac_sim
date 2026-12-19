@@ -9,6 +9,7 @@ import math
 from autopilot.runtime import create_backends as create_autopilot_backends
 
 from camera_timing import disable_python_camera_acquisition, set_camera_tick_rate
+from camera_payloads import CAMERA_TYPES, RIG_TYPES, create_camera_rig
 from callback_profiler import profiled_vehicle_class, profile_backend
 from sensor_rates import configure_sensor_rates
 from world_config import camera_frequency
@@ -210,7 +211,16 @@ def spawn_vehicle(app, args, spec, following, context):
 
     config.graphical_sensors = []
     for sensor in spec['_payloads']:
-        if sensor['model_type'] not in ('hd_camera', 'camera', 'monocular_camera') or args.no_camera:
+        if sensor['model_type'] not in CAMERA_TYPES or args.no_camera:
+            continue
+
+        if sensor['model_type'] in RIG_TYPES:
+            rig = create_camera_rig(sensor, camera_frequency(
+                sensor, args.world['simulation']['render_hz'], spec['model_name']), spec['model_name'])
+            config.graphical_sensors.append(rig)
+
+            print(f'[AS2] {spec["model_name"]}/{rig.camera_name}: {rig.kind}; '
+                  f'model={rig.config["model"]}; baseline={rig.config["baseline"]} m', flush=True)
             continue
 
         from pegasus.simulator.logic.graphical_sensors.monocular_camera import MonocularCamera

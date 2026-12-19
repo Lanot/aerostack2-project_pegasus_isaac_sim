@@ -13,8 +13,8 @@ if __package__ in (None, ""):
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from video.settings import ROS_PATH, validate_video_relays
+from camera_payloads import CAMERA_TYPES
 
-CAMERA_TYPES = {'camera', 'hd_camera', 'monocular_camera'}
 
 
 
@@ -98,7 +98,10 @@ def video_relays(world, host='127.0.0.1'):
             streams = []
             for camera in cameras:
                 camera_name = camera.get('model_name', 'camera')
-                streams.append({'name': camera_name, 'topic': f'{camera_name}/color/image_raw'})
+                kind = camera['model_type']
+                color = camera.get('config', {}).get('color', kind != 'stereo_camera')
+                view = 'color' if color else 'left'
+                streams.append({'name': camera_name, 'topic': f'{camera_name}/{view}/image_raw'})
             validate_video_relays(dict(drone, video_relays=streams))
         else:
             # VIO and other publishers belong to the drone, independently of

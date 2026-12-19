@@ -1,0 +1,67 @@
+# Standalone example: one ideal D455-style nadir rig. Existing custom_world.yaml
+# and its mono payloads are unchanged. Use render_hz 60 for 30 Hz cameras.
+# The empty world checks streams/depth. For VIO, use a textured world such as
+# your existing custom_world.yaml and replace its camera_nadir payload below.
+world_name: empty
+origin: {latitude: 50.54257, longitude: 30.23007, altitude: 149.0}
+px4:
+  enabled: true
+  autolaunch: true
+  env_file: config/px4/quad.common.env
+
+simulation:
+  physics_device: cuda
+  physics_threads: 0
+  physics_hz: 500
+  render_hz: 25
+  direct_tensors: true
+  render_quality: fast
+  profile: false
+
+  sensor_rates:
+    # Ardupilot Minimum gyro rate: SCHED_LOOP_RATE × 1.8
+    imu: 500
+    magnetometer: 50
+    barometer: 50
+    gps: 10
+
+drones:
+  - model_type: quadrotor_base
+    model_name: drone0
+    xyz: [0.0, 0.0, 0.3]
+    rpy: [0.0, 0.0, 0.0]
+
+    payload:
+      - model_type: realsense_camera
+        model_name: realsense_camera_nadir
+        config:
+          model: d455
+          position: [0.30, 0.05, -0.025]
+          # NEW rig convention: ZYX degrees in FLU. +90 pitch looks down.
+          # Legacy monocular orientation is not changed by this feature.
+          orientation: [0.0, 0.0, 0.0]  # Forward; use [0, 0, 0] for forward; use [0, 90, 0] for Nadir
+          frequency: 25
+          resolution: [640, 480]
+          color_resolution: [640, 480]
+          clipping_range: [0.01, 100.0]
+          color: true
+          depth: true
+          aligned_depth: true
+          pointcloud: false
+          ros_only: true
+          imu: {enabled: true, frequency: 250}
+      - model_type: stereo_camera
+        model_name: stereo_camera_nadir
+        config:
+          position: [0.30, 0.05, -0.025]
+          orientation: [0.0, 90.0, 0.0]  # Nadir; use [0, 0, 0] for forward; use [0, 90, 0] for Nadir
+          baseline: 0.10                 # 10 cm between cameras
+          frequency: 25
+          resolution: [640, 480]
+          clipping_range: [0.01, 100.0]
+          color: false                   # No additional third RGB camera
+          depth: false
+          ros_only: true
+          imu:
+            enabled: false               # Use your existing vehicle IMU
+    video_relays: []
