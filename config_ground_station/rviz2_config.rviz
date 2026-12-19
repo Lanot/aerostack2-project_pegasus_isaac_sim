@@ -252,7 +252,7 @@ Visualization Manager:
       Blocks: 3
       Class: rviz_satellite/AerialMap
       Draw Behind: true
-      ENU Aligned Reference Frame: map_ned
+      ENU Aligned Reference Frame: drone0/map
       Enabled: true
       Name: AerialMap
       Object URI: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}&scale=1"
@@ -263,7 +263,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Best Effort
-        Value: bridge/fmu/out/gps
+        Value: /drone0/bridge/fmu/out/gps
         # /fmu/out/vehicle_global_position -> px4_msgs/msg/VehicleGlobalPosition (fused with immu/baro)
         # /drone0/mavros/global_position/global -> sensor_msgs/NavSatFix (fused with immu/baro)
       Use Local Map:
@@ -272,7 +272,7 @@ Visualization Manager:
         "Origin X ": 0
         "Origin Y ": 0
         Value: false
-      Value: false
+      Value: true
       Visualize in UTM Frame: false
       Zoom: 19
     - Class: rviz_default_plugins/Image
@@ -365,8 +365,8 @@ Visualization Manager:
       Head Diameter: 0.30000001192092896
       Head Length: 0.20000000298023224
       Length: 0.30000001192092896
-      Line Style: Lines
-      Line Width: 0.05000000074505806
+      Line Style: Billboards
+      Line Width: 0.2
       Name: OvPath
       Offset:
         X: 0
