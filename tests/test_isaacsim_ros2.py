@@ -1,12 +1,12 @@
 """Check sensor helper wiring without requiring a running Kit application."""
-import importlib.util
+from importlib import import_module
 from pathlib import Path
 import sys
 import types
 import unittest
 from unittest.mock import MagicMock, patch
 
-ROOT = Path(__file__).resolve().parents[1] / 'scripts'
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
 class SensorGraphTests(unittest.TestCase):
@@ -74,9 +74,7 @@ class SensorGraphTests(unittest.TestCase):
         module_patch = patch.dict(sys.modules, modules)
         module_patch.start()
         self.addCleanup(module_patch.stop)
-        spec = importlib.util.spec_from_file_location('isaacsim_ros2', ROOT / 'isaacsim_ros2.py')
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = import_module('scripts.isaacsim.isaacsim_ros2')
         self.module = module
         self.simulation = simulation.SimulationManager
         self.og = omni.graph.core

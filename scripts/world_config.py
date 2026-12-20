@@ -5,18 +5,21 @@ import json
 import math
 from pathlib import Path
 import re
+import sys
 import warnings
 
 import yaml
 
-from autopilot.px4.config import validate_instance
-from autopilot.config import validate_world_config as validate_autopilot_config
-from autopilot.files import resolve_tuning_files
-from sensor_rates import validate_sensor_rates
-from rangefinder import MODEL_TYPE as RANGEFINDER, rangefinder_settings
-from camera_payloads import CAMERA_TYPES, validate_rig
-
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+if __name__ == '__main__' and not __package__:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from scripts.autopilot.px4.config import validate_instance
+from scripts.autopilot.config import validate_world_config as validate_autopilot_config
+from scripts.autopilot.files import resolve_tuning_files
+from scripts.isaacsim.sensor_rates import validate_sensor_rates
+from scripts.isaacsim.rangefinder import MODEL_TYPE as RANGEFINDER, rangefinder_settings
+from scripts.isaacsim.camera_payloads import CAMERA_TYPES, validate_rig
 
 SIMULATION_DEFAULTS = {
     'physics_device': 'cuda', 'physics_hz': 250, 'render_hz': 50,

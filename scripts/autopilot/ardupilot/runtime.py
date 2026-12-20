@@ -3,7 +3,7 @@
 """Create the installed Pegasus ArduPilot backend after simulator startup."""
 
 from .launch import MAVLINK_BASE_PORT
-from rangefinder import rangefinder_settings
+from scripts.isaacsim.rangefinder import rangefinder_settings
 
 
 def create_backends(args, spec):

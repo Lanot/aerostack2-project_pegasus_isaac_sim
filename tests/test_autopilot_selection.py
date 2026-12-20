@@ -14,9 +14,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from isaacsim_app import parse_arguments
-from autopilot.runtime import create_backends
+sys.path.insert(0, str(ROOT))
+from scripts.isaacsim_app import parse_arguments
+from scripts.autopilot.runtime import create_backends
 
 
 def config(tmp_path, **settings):
@@ -92,10 +92,10 @@ def test_dispatch_constructs_only_selected_backend(tmp_path):
     native = types.ModuleType('pegasus.simulator.logic.backends.ardupilot_mavlink_backend')
     native.ArduPilotMavlinkBackendConfig = MagicMock(side_effect=lambda settings: settings)
     native.ArduPilotMavlinkBackend = MagicMock()
-    local = types.ModuleType('autopilot.ardupilot.backend')
+    local = types.ModuleType('scripts.autopilot.ardupilot.backend')
     local.ConfiguredArduPilotBackend = MagicMock()
     with patch.dict(sys.modules, {native.__name__: native, local.__name__: local}), \
-         patch('autopilot.runtime.create_px4_backends') as px4:
+         patch('scripts.autopilot.runtime.create_px4_backends') as px4:
         result = create_backends(args, {'instance': 2})
     px4.assert_not_called()
     assert len(result) == 1

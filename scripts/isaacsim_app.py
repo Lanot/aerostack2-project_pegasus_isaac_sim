@@ -15,17 +15,21 @@ from pathlib import Path
 
 import yaml
 
-from autopilot.cli import (
+if __name__ == '__main__' and not __package__:
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from scripts.autopilot.cli import (
     add_arguments as add_autopilot_arguments,
     configure_arguments as configure_autopilot_arguments,
     validate_launch as validate_autopilot_launch,
 )
-from autopilot.files import apply_px4_environment
-from callback_profiler import CallbackProfiler
-from simulation_performance import SimulationPerformance
-from world_config import (PROJECT_ROOT, add_simulation_arguments, load_world,
-                          payloads, simulation_overrides)
-from simulation_settings import apply_simulation_settings
+from scripts.autopilot.files import apply_px4_environment
+from scripts.isaacsim.callback_profiler import CallbackProfiler
+from scripts.isaacsim.simulation_performance import SimulationPerformance
+from scripts.isaacsim.simulation_settings import apply_simulation_settings
+from scripts.world_config import (
+    PROJECT_ROOT, add_simulation_arguments, load_world, payloads, simulation_overrides,
+)
 
 
 def parse_arguments(argv=None):
@@ -115,7 +119,11 @@ def main(argv=None):
 
     following = args.follow_camera
 
-    # Isaac Sim and Kit are unavailable during offline CLI validation.
+    # Direct launch can put scripts/isaacsim ahead of NVIDIA's isaacsim package.
+    scripts_dir = str(PROJECT_ROOT / 'scripts')
+    while scripts_dir in sys.path:
+        sys.path.remove(scripts_dir)
+
     SimulationApp = import_module('isaacsim').SimulationApp
     extra_args = ['--ext-folder', str(args.pegasus_dir / 'extensions')]
 
@@ -167,7 +175,7 @@ def main(argv=None):
         timeline = timeline_module.get_timeline_interface()
         # Load scene dependencies only after Kit and the requested extensions.
         phase = 'loading scene module'
-        scene = import_module('isaacsim_scene')
+        scene = import_module('scripts.isaacsim_scene')
         args.callback_profiler = (CallbackProfiler() if args.world.get('simulation', {}).get('profile', False) else None)
         phase = 'building world and spawning vehicles'
         drones, follow_camera = scene.build_scene(app, args, following=following)

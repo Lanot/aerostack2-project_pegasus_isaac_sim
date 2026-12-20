@@ -16,9 +16,9 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from isaacsim_app import parse_arguments
-from autopilot.ardupilot.launch import sitl_command
+sys.path.insert(0, str(ROOT))
+from scripts.isaacsim_app import parse_arguments
+from scripts.autopilot.ardupilot.launch import sitl_command
 
 
 def test_real_example_files_are_valid_launcher_inputs(tmp_path):
@@ -135,7 +135,7 @@ def test_parameter_backend_starts_exactly_one_parameter_aware_tool(tmp_path):
         def _sitl_home(self): return None
     native.ArduPilotMavlinkBackend = NativeBackend
     tools.ArduPilotLaunchTool = NativeTool
-    spec = importlib.util.spec_from_file_location('autopilot.ardupilot._test_backend',
+    spec = importlib.util.spec_from_file_location('scripts.autopilot.ardupilot._test_backend',
         ROOT / 'scripts/autopilot/ardupilot/backend.py')
     module = importlib.util.module_from_spec(spec)
     with patch.dict(sys.modules, {native.__name__: native, tools.__name__: tools}):

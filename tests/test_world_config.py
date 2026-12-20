@@ -10,8 +10,8 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from world_config import camera_frequency, load_world, platform_config
+sys.path.insert(0, str(ROOT))
+from scripts.world_config import camera_frequency, load_world, platform_config
 
 
 class WorldTests(unittest.TestCase):
@@ -87,7 +87,7 @@ class WorldTests(unittest.TestCase):
                 self.assertIn('unrecognized arguments', result.stderr)
 
     def test_yaml_controls_backends_camera_and_sensor_extensions(self):
-        from isaacsim_app import parse_arguments
+        from scripts.isaacsim_app import parse_arguments
         with tempfile.TemporaryDirectory() as directory:
             path = self.write_world(directory, [{
                 'model_name': 'leader', 'instance': 4, 'xyz': [3, 0, .07],
@@ -172,7 +172,7 @@ class WorldTests(unittest.TestCase):
             self.assertFalse(world['px4']['enable_lockstep'])
 
     def test_camera_cli_overrides_yaml_and_prints_effective_config(self):
-        from isaacsim_app import parse_arguments
+        from scripts.isaacsim_app import parse_arguments
         with tempfile.TemporaryDirectory() as directory:
             path = self.write_world(directory, [{'model_name': 'a'}, {'model_name': 'b'}],
                                     follow_camera=True, follow_drone='a')

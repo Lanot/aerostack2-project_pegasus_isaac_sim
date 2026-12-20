@@ -6,8 +6,8 @@ import tempfile
 import unittest
 import yaml
 import sys
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from video.config import load_world, video_relays
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.video.config import load_world, video_relays
 
 
 class PlannerTests(unittest.TestCase):

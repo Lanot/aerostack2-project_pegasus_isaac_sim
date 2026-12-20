@@ -5,8 +5,8 @@ import sys
 import unittest
 from unittest.mock import Mock
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
-from callback_profiler import CallbackProfiler, profiled_vehicle_class, profile_backend
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from scripts.isaacsim.callback_profiler import CallbackProfiler, profiled_vehicle_class, profile_backend
 
 
 class CallbackProfileTests(unittest.TestCase):

@@ -9,10 +9,10 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from autopilot.runtime import create_backends as create_autopilot_backends
-from sensor_rates import configure_sensor_rates
-from world_config import load_world
+sys.path.insert(0, str(ROOT))
+from scripts.autopilot.runtime import create_backends as create_autopilot_backends
+from scripts.isaacsim.sensor_rates import configure_sensor_rates
+from scripts.world_config import load_world
 
 
 @pytest.mark.parametrize('rates', [None, [], {'unknown': 50}, {'imu': 0}, {'gps': -1},

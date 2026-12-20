@@ -16,9 +16,9 @@ import sys
 sys.path.insert(0, sys.argv[1])
 sys.modules['pegasus'] = None
 sys.modules['isaacsim'] = None
-from autopilot.px4.cli import add_arguments, configure_arguments, validate_launch
-from autopilot.px4.config import validate_world_config
-from autopilot.px4.runtime import create_backends
+from scripts.autopilot.px4.cli import add_arguments, configure_arguments, validate_launch
+from scripts.autopilot.px4.config import validate_world_config
+from scripts.autopilot.px4.runtime import create_backends
 parser = argparse.ArgumentParser()
 add_arguments(parser)
 args = parser.parse_args(['--px4_dir', '/nonexistent/px4'])
@@ -27,7 +27,7 @@ validate_world_config(world)
 configure_arguments(args, world)
 validate_launch(args, parser)
 assert create_backends(args, {}) == []
-assert 'autopilot.px4.backend' not in sys.modules
+assert 'scripts.autopilot.px4.backend' not in sys.modules
 """
-    subprocess.run([sys.executable, '-c', code, str(ROOT / 'scripts')],
+    subprocess.run([sys.executable, '-c', code, str(ROOT)],
                    check=True, capture_output=True, text=True)

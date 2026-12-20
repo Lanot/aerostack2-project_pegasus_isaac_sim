@@ -9,8 +9,8 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-import isaacsim_app as launcher
+sys.path.insert(0, str(ROOT))
+from scripts import isaacsim_app as launcher
 
 
 class SceneTests(unittest.TestCase):
@@ -94,7 +94,7 @@ class SceneTests(unittest.TestCase):
         # of sensor/renderer availability.
         backend_module = types.ModuleType('pegasus.simulator.logic.backends.px4_mavlink_backend')
         backend_module.PX4MavlinkBackendConfig = lambda settings: settings
-        adapter_module = types.ModuleType('autopilot.px4.backend')
+        adapter_module = types.ModuleType('scripts.autopilot.px4.backend')
         adapter_module.NamespacedPX4Backend = MagicMock()
         args.no_px4 = False
         with patch.dict(sys.modules, {backend_module.__name__: backend_module,

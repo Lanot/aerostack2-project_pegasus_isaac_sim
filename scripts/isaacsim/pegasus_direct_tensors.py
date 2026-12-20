@@ -35,7 +35,7 @@ def direct_vehicle_class(base, device='cuda', io_factory=None):
                 raise ValueError('Direct Pegasus tensors currently require a four-rotor vehicle')
             factory = io_factory
             if factory is None:
-                from pegasus_tensor_io import WarpTensorIO
+                from .pegasus_tensor_io import WarpTensorIO
                 factory = WarpTensorIO
             self._direct_io = factory(self._stage_prefix, device=device)
             self._direct_wrenches = LocalWrenches(self._direct_io.body_parts)

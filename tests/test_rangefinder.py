@@ -13,12 +13,14 @@ from scipy.spatial.transform import Rotation
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from rangefinder import (MODEL_TYPE, SENSOR_TYPE, beam_pose, create_sensor, measurement,
-                          rangefinder_settings, ray_distance, validate_rangefinder)
-from autopilot.rangefinder import RangefinderMavlinkMixin
-from autopilot.ardupilot.launch import sitl_command
-from world_config import load_world, payloads
+sys.path.insert(0, str(ROOT))
+from scripts.isaacsim.rangefinder import (
+    MODEL_TYPE, SENSOR_TYPE, beam_pose, create_sensor, measurement,
+    rangefinder_settings, ray_distance, validate_rangefinder,
+)
+from scripts.autopilot.rangefinder import RangefinderMavlinkMixin
+from scripts.autopilot.ardupilot.launch import sitl_command
+from scripts.world_config import load_world, payloads
 
 
 def settings(**config):
@@ -198,11 +200,11 @@ def test_real_mavlink_wire_packet_keeps_v2_quality_on_existing_connections(diale
 
 
 def test_external_ardupilot_uses_rangefinder_adapter(monkeypatch):
-    from autopilot.ardupilot.runtime import create_backends
+    from scripts.autopilot.ardupilot.runtime import create_backends
     native = ModuleType('pegasus.simulator.logic.backends.ardupilot_mavlink_backend')
     native.ArduPilotMavlinkBackendConfig = lambda x: x
     native.ArduPilotMavlinkBackend = MagicMock()
-    local = ModuleType('autopilot.ardupilot.backend')
+    local = ModuleType('scripts.autopilot.ardupilot.backend')
     local.ConfiguredArduPilotBackend = MagicMock()
     monkeypatch.setitem(sys.modules, native.__name__, native)
     monkeypatch.setitem(sys.modules, local.__name__, local)

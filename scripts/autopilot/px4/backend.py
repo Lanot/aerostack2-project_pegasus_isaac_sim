@@ -3,7 +3,7 @@
 """Per-vehicle PX4 launch environment for a Pegasus swarm (import after Kit starts)."""
 import os
 from pathlib import Path
-from autopilot.rangefinder import RangefinderMavlinkMixin
+from scripts.autopilot.rangefinder import RangefinderMavlinkMixin
 
 from pegasus.simulator.logic.backends.px4_mavlink_backend import PX4MavlinkBackend
 from pegasus.simulator.logic.backends.tools.px4_launch_tool import PX4LaunchTool

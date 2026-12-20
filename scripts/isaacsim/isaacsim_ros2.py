@@ -4,7 +4,7 @@ Import only after SimulationApp and isaacsim.ros2.bridge are enabled.
 """
 import omni.graph.core as og
 import omni.replicator.core as rep
-from rangefinder import SENSOR_TYPE
+from .rangefinder import SENSOR_TYPE
 from pegasus.simulator.logic.backends.ros2_backend import ROS2Backend
 
 from builtin_interfaces.msg import Time

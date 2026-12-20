@@ -10,10 +10,10 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from world_config import load_world
-from isaacsim_app import parse_arguments
-from autopilot.files import configured_file
+sys.path.insert(0, str(ROOT))
+from scripts.world_config import load_world
+from scripts.isaacsim_app import parse_arguments
+from scripts.autopilot.files import configured_file
 
 
 def write_world(tmp_path, **settings):

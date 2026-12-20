@@ -9,9 +9,9 @@ from unittest.mock import MagicMock, patch
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from autopilot.ardupilot.launch import MAVLINK_BASE_PORT, sitl_command
-from autopilot.ardupilot.runtime import create_backends
+sys.path.insert(0, str(ROOT))
+from scripts.autopilot.ardupilot.launch import MAVLINK_BASE_PORT, sitl_command
+from scripts.autopilot.ardupilot.runtime import create_backends
 
 
 def tool(instance):
@@ -38,7 +38,7 @@ def test_runtime_receiver_matches_sender_and_uses_local_launch_adapter(parameter
     native = types.ModuleType('pegasus.simulator.logic.backends.ardupilot_mavlink_backend')
     native.ArduPilotMavlinkBackendConfig = lambda settings: settings
     native.ArduPilotMavlinkBackend = MagicMock()
-    local = types.ModuleType('autopilot.ardupilot.backend')
+    local = types.ModuleType('scripts.autopilot.ardupilot.backend')
     local.ConfiguredArduPilotBackend = MagicMock()
     args = types.SimpleNamespace(no_ardupilot=False, no_ardupilot_autolaunch=False,
         ardupilot_dir='/ardupilot', ardupilot_model='gazebo-iris', ardupilot_param_file=parameter_file,

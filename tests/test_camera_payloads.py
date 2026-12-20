@@ -7,9 +7,9 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from camera_payloads import validate_rig
-from world_config import load_world, payloads
+sys.path.insert(0, str(ROOT))
+from scripts.isaacsim.camera_payloads import validate_rig
+from scripts.world_config import load_world, payloads
 
 
 class CameraPayloadTests(unittest.TestCase):
@@ -61,7 +61,7 @@ class CameraPayloadTests(unittest.TestCase):
         self.assertEqual(w['drones'][0]['payload'][0]['config']['model'], 'd455')
 
     def test_video_discovery_selects_a_real_stream(self):
-        from video.config import video_relays
+        from scripts.video.config import video_relays
         rigs = [{'model_type': 'stereo_camera', 'model_name': 'stereo'},
                 {'model_type': 'rgbd_camera', 'model_name': 'rgbd'},
                 {'model_type': 'realsense_camera', 'model_name': 'rs', 'config': {'color': False}}]

@@ -1,9 +1,10 @@
 """Offline launcher regressions; GPU/sensor/flight checks are documented in README."""
 import ast
-import importlib.util
+import os
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import types
 import unittest
 from io import StringIO
@@ -11,10 +12,8 @@ from contextlib import redirect_stderr
 from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[1] / 'scripts'
-sys.path.insert(0, str(ROOT))
-spec = importlib.util.spec_from_file_location('isaacsim_app', ROOT / 'isaacsim_app.py')
-launcher = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(launcher)
+sys.path.insert(0, str(ROOT.parent))
+from scripts import isaacsim_app as launcher
 
 
 class LauncherTests(unittest.TestCase):
@@ -34,8 +33,26 @@ class LauncherTests(unittest.TestCase):
         self.assertIn('--headless', result.stdout)
         self.assertNotIn('--world-usd', result.stdout)
 
+    def test_direct_launch_finds_external_isaacsim(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            extension = root / 'extensions/pegasus.simulator/config/extension.toml'
+            extension.parent.mkdir(parents=True)
+            extension.touch()
+            world = root / 'world.yaml'
+            world.write_text('px4: {enabled: false}\ndrones: [{model_name: drone0}]\n')
+            (root / 'isaacsim.py').write_text(
+                "def SimulationApp(config):\n    print('external SimulationApp')\n    raise SystemExit(0)\n")
+            for script in ('isaac_sim_run.py', 'isaacsim_app.py'):
+                with self.subTest(script=script):
+                    result = subprocess.run(
+                        [sys.executable, str(ROOT / script), '--pegasus-dir', directory,
+                         '--config', str(world)], cwd=directory, env=dict(os.environ, PYTHONPATH=directory),
+                        capture_output=True, text=True)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertIn('external SimulationApp', result.stdout)
+
     def test_missing_px4_fails_before_importing_kit(self):
-        import tempfile
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             config = root / 'extensions/pegasus.simulator/config/extension.toml'
@@ -65,7 +82,7 @@ class LauncherTests(unittest.TestCase):
         omni.kit.app.get_app.return_value.get_extension_manager.return_value = manager
         omni.timeline = types.ModuleType('omni.timeline')
         omni.timeline.get_timeline_interface = MagicMock(return_value=timeline)
-        scene_module = types.ModuleType('isaacsim_scene')
+        scene_module = types.ModuleType('scripts.isaacsim_scene')
         scene_module.simulation_counters = MagicMock(return_value=(0.0, 0))
         def verify_error_before_close(*, exit_code):
             if scene_error:
@@ -83,7 +100,7 @@ class LauncherTests(unittest.TestCase):
         follow = MagicMock()
         scene_module.build_scene = MagicMock(side_effect=scene_error, return_value=(MagicMock(), follow))
         carb = types.SimpleNamespace(settings=types.SimpleNamespace(get_settings=MagicMock(return_value=MagicMock())))
-        modules = {'carb': carb, 'isaacsim_scene': scene_module, 'isaacsim': isaacsim, 'omni': omni, 'omni.kit': omni.kit,
+        modules = {'carb': carb, 'scripts.isaacsim_scene': scene_module, 'isaacsim': isaacsim, 'omni': omni, 'omni.kit': omni.kit,
                    'omni.kit.app': omni.kit.app, 'omni.timeline': omni.timeline}
         args = types.SimpleNamespace(
             no_px4=True, no_px4_autolaunch=False, pegasus_dir=Path('/fake/PegasusSimulator'),
@@ -94,7 +111,7 @@ class LauncherTests(unittest.TestCase):
         def import_after_startup(name):
             if name != 'isaacsim':
                 isaacsim.SimulationApp.assert_called_once()
-            if name == 'isaacsim_scene':
+            if name == 'scripts.isaacsim_scene':
                 self.assertTrue(app.update.called)
                 for extension in ('pegasus.simulator', 'isaacsim.ros2.bridge', *args.world['extensions']):
                     self.assertIn(unittest.mock.call(extension, True),

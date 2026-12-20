@@ -9,8 +9,8 @@ import sys
 import yaml
 
 if __package__ in (None, ''):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from autopilot.config import validate_world_config
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.autopilot.config import validate_world_config
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 FIELDS = {'px4': 'env_file', 'ardupilot': 'param_file'}

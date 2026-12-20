@@ -12,8 +12,8 @@ import tempfile
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from autopilot.ardupilot.cleanup import PROJECT_TAG, INSTANCE_TAG, MARKER, owned_processes, cleanup
+sys.path.insert(0, str(ROOT))
+from scripts.autopilot.ardupilot.cleanup import PROJECT_TAG, INSTANCE_TAG, MARKER, owned_processes, cleanup
 
 
 def process(parent=1, cwd='/unrelated', args=None, env=None):

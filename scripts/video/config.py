@@ -10,10 +10,10 @@ import sys
 import yaml
 
 if __package__ in (None, ""):
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-from video.settings import ROS_PATH, validate_video_relays
-from camera_payloads import CAMERA_TYPES
+from scripts.video.settings import ROS_PATH, validate_video_relays
+from scripts.isaacsim.camera_payloads import CAMERA_TYPES
 
 
 

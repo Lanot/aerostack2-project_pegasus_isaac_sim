@@ -12,11 +12,11 @@ import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from world_config import add_simulation_arguments, simulation_overrides, load_world
-from simulation_settings import apply_simulation_settings
-from pegasus_direct_tensors import direct_vehicle_class, LocalWrenches
-from callback_profiler import CallbackProfiler, profiled_vehicle_class
+sys.path.insert(0, str(ROOT))
+from scripts.world_config import add_simulation_arguments, simulation_overrides, load_world
+from scripts.isaacsim.simulation_settings import apply_simulation_settings
+from scripts.isaacsim.pegasus_direct_tensors import direct_vehicle_class, LocalWrenches
+from scripts.isaacsim.callback_profiler import CallbackProfiler, profiled_vehicle_class
 
 
 def test_cli_overrides_and_explicit_false(tmp_path):
@@ -148,7 +148,7 @@ def test_local_force_moment_equivalence():
 def test_warp_io_native_order_and_buffer_reuse():
     wp = pytest.importorskip('warp')
     wp.config.kernel_cache_dir = '/tmp/as2-pegasus-warp-tests'
-    from pegasus_tensor_io import WarpTensorIO
+    from scripts.isaacsim.pegasus_tensor_io import WarpTensorIO
     prefix = '/World/drone0'
     paths = [prefix+part for part in ['/rotor1','/rotor0','/body','/rotor2','/rotor3']]
     transforms = np.arange(35,dtype=np.float32).reshape(5,7)

@@ -1,5 +1,5 @@
 """Shared DISTANCE_SENSOR transport over each vehicle's existing MAVLink link."""
-from rangefinder import SENSOR_TYPE
+from scripts.isaacsim.rangefinder import SENSOR_TYPE
 
 
 class RangefinderMavlinkMixin:

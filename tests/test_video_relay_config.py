@@ -11,8 +11,8 @@ import unittest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'scripts'))
-from video.config import video_relays, load_world
+sys.path.insert(0, str(ROOT))
+from scripts.video.config import video_relays, load_world
 
 
 def camera(name):
@@ -81,7 +81,7 @@ class RelayConfigTests(unittest.TestCase):
             tmuxinator.chmod(0o755)
             ros2.chmod(0o755)
             env = dict(os.environ, PATH=str(root)+':'+os.environ['PATH'], COMMAND_LOG=str(log), TMUX='',
-                       PYTHONPATH=str(ROOT / 'scripts') + os.pathsep + os.environ.get('PYTHONPATH', ''))
+                       PYTHONPATH=str(ROOT) + os.pathsep + os.environ.get('PYTHONPATH', ''))
             base = ['bash', str(ROOT / 'launch_as2.bash'), '--config', str(world_path),
                     '-n', 'drone2', '-s', '--no-attach', '--no-log-follow']
             result = subprocess.run(base, env=env, capture_output=True, text=True, timeout=15)
@@ -113,7 +113,7 @@ class RelayConfigTests(unittest.TestCase):
                 ruby = ('require "erb"; require "json"; @settings=JSON.parse(ARGV[1]); '
                         'puts ERB.new(File.read(ARGV[0]), trim_mode: "-").result(binding)')
                 rendered = subprocess.run(['ruby', '-e', ruby, str(ROOT / 'tmuxinator/aerostack2.yaml'),
-                                          json.dumps(settings)], capture_output=True, text=True, check=True, env=dict(os.environ, PYTHONPATH=str(ROOT / 'scripts'))).stdout
+                                          json.dumps(settings)], capture_output=True, text=True, check=True, env=dict(os.environ, PYTHONPATH=str(ROOT))).stdout
                 document = yaml.safe_load(rendered)
                 window = next(w['video_relay'] for w in document['windows'] if 'video_relay' in w)
                 self.assertEqual(len(window['panes']), 2)
@@ -131,7 +131,7 @@ class RelayConfigTests(unittest.TestCase):
             output = root / 'relays.json'
             result = subprocess.run([sys.executable, str(ROOT / 'scripts/video/config.py'),
                 '--config', str(config), '--drone', 'drone0', '--output', str(output)],
-                capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT / 'scripts')))
+                capture_output=True, text=True, env=dict(os.environ, PYTHONPATH=str(ROOT)))
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(output.read_text()), [])
             self.assertIn('no camera payloads; no relays started', result.stderr)
@@ -197,13 +197,13 @@ class RelayConfigTests(unittest.TestCase):
                 output = root / (name + '.json')
                 result = subprocess.run([sys.executable, str(ROOT / 'scripts/video/config.py'),
                     '--config', str(config), '--drone', name, '--output', str(output)],
-                    capture_output=True, text=True, check=True, env=dict(os.environ, PYTHONPATH=str(ROOT / 'scripts')))
+                    capture_output=True, text=True, check=True, env=dict(os.environ, PYTHONPATH=str(ROOT)))
                 settings = {'drone_namespace': name, 'video_relay': 'true',
                             'video_relay_config_file': str(output)}
                 ruby = ('require "erb"; require "json"; @settings=JSON.parse(ARGV[1]); '
                         'puts ERB.new(File.read(ARGV[0]), trim_mode: "-").result(binding)')
                 rendered = subprocess.run(['ruby', '-e', ruby, str(ROOT / 'tmuxinator/aerostack2.yaml'),
-                    json.dumps(settings)], capture_output=True, text=True, check=True, env=dict(os.environ, PYTHONPATH=str(ROOT / 'scripts'))).stdout
+                    json.dumps(settings)], capture_output=True, text=True, check=True, env=dict(os.environ, PYTHONPATH=str(ROOT))).stdout
                 windows = yaml.safe_load(rendered)['windows']
                 relays = [w['video_relay'] for w in windows if 'video_relay' in w]
                 if name == 'drone0':

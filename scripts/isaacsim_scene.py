@@ -6,13 +6,12 @@ require unused extensions.
 """
 import math
 
-from autopilot.runtime import create_backends as create_autopilot_backends
-
-from camera_timing import disable_python_camera_acquisition, set_camera_tick_rate
-from camera_payloads import CAMERA_TYPES, RIG_TYPES, create_camera_rig
-from callback_profiler import profiled_vehicle_class, profile_backend
-from sensor_rates import configure_sensor_rates
-from world_config import camera_frequency
+from scripts.autopilot.runtime import create_backends as create_autopilot_backends
+from scripts.isaacsim.camera_timing import disable_python_camera_acquisition, set_camera_tick_rate
+from scripts.isaacsim.camera_payloads import CAMERA_TYPES, RIG_TYPES, create_camera_rig
+from scripts.isaacsim.callback_profiler import profiled_vehicle_class, profile_backend
+from scripts.isaacsim.sensor_rates import configure_sensor_rates
+from scripts.world_config import camera_frequency
 
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -198,7 +197,7 @@ def get_spawn_prim(args, spec):
 
 
 def spawn_vehicle(app, args, spec, following, context):
-    from rangefinder import create_sensor, rangefinder_settings
+    from scripts.isaacsim.rangefinder import create_sensor, rangefinder_settings
 
     config = MultirotorConfig()
     configure_sensor_rates(config.sensors, args.world['simulation'].get('sensor_rates', {}),
@@ -214,7 +213,7 @@ def spawn_vehicle(app, args, spec, following, context):
     config.backends.extend(create_autopilot_backends(args, spec))
 
     if not args.no_ros2:
-        from isaacsim_ros2 import IsaacSim6ROS2Backend
+        from scripts.isaacsim.isaacsim_ros2 import IsaacSim6ROS2Backend
         config.backends.append(IsaacSim6ROS2Backend(vehicle_id=spec['instance'], config={
             'namespace_exact': spec.get('sensor_namespace', spec['model_name']),
             'camera_parent_frame': spec['model_name'].strip('/') + '/base_link',
@@ -309,7 +308,7 @@ def spawn_vehicle(app, args, spec, following, context):
     vehicle_type = Multirotor
 
     if args.world['simulation'].get('direct_tensors', False):
-        from pegasus_direct_tensors import direct_vehicle_class
+        from scripts.isaacsim.pegasus_direct_tensors import direct_vehicle_class
         vehicle_type = direct_vehicle_class(
             vehicle_type, device=args.world['simulation'].get('physics_device', 'cuda'))
 

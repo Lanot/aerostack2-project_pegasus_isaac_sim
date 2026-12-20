@@ -8,9 +8,9 @@ import pytest
 import yaml
 
 ROOT=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(ROOT/'scripts'))
-from camera_timing import disable_python_camera_acquisition
-from world_config import load_world
+sys.path.insert(0,str(ROOT))
+from scripts.isaacsim.camera_timing import disable_python_camera_acquisition
+from scripts.world_config import load_world
 
 
 def write_world(tmp_path, camera_config, **extra):

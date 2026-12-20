@@ -11,7 +11,7 @@ from pegasus.simulator.logic.backends.ardupilot_mavlink_backend import ArduPilot
 from pegasus.simulator.logic.backends.tools.ardupilot_launch_tool import ArduPilotLaunchTool
 from .launch import sitl_command
 from .cleanup import PROJECT_ROOT, PROJECT_TAG, INSTANCE_TAG, MARKER, cleanup
-from autopilot.rangefinder import RangefinderMavlinkMixin
+from scripts.autopilot.rangefinder import RangefinderMavlinkMixin
 
 
 class ConfiguredLaunchTool(ArduPilotLaunchTool):
