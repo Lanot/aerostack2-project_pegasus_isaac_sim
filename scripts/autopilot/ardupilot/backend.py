@@ -27,11 +27,15 @@ class ConfiguredLaunchTool(ArduPilotLaunchTool):
             'project': str(PROJECT_ROOT), 'instance': vehicle_id,
         }))
 
-        # Stream message 27 (RAW_IMU) every 5 milliseconds = 200 Hz
+        # message-intervals-chan0.txt is a configuration file used in ArduPilot to set custom telemetry streaming rates
+        # for individual MAVLink messages on the first MAVLink serial port (channel 0)
         # It does not work well when QGC is connected, QGC resets FREQ to 2HZ
         # QGC → Application Settings → Telemetry → Stream Rates
+        # 27 RAW_IMU 5ms 200 Hz       # Stream message 27 (RAW_IMU) every 5 milliseconds = 200 Hz
+        # 24 GPS_RAW_INT 200ms 5 Hz
+        # 33 GLOBAL_POSITION_INT 100ms 10 Hz
         (Path(self.root_fs.name) / 'message-intervals-chan0.txt').write_text(
-            '27 5\n',
+            (PROJECT_ROOT/'config'/'ardupilot'/'message-intervals-chan0.txt').read_text(encoding='ascii'),
             encoding='ascii',
         )
 
@@ -54,6 +58,22 @@ class ConfiguredLaunchTool(ArduPilotLaunchTool):
             ['gnome-terminal', '--wait', '--', 'bash', '-c', shlex.join(sitl_command(self, self.parameter_file))],
             cwd=self.root_fs.name, shell=False, env=self.environment, preexec_fn=os.setsid,
         )
+
+    # def _sitl_home(self):
+    #     from pegasus.simulator.logic.interface.pegasus_interface import (
+    #         PegasusInterface,
+    #     )
+    #
+    #     pg = PegasusInterface()
+    #     home = self._format_sitl_home(
+    #         pg.latitude,
+    #         pg.longitude,
+    #         pg.altitude,
+    #         self.heading,
+    #     )
+    #     if home is None:
+    #         raise ValueError("Invalid Pegasus world origin")
+    #     return home
 
 
 class ConfiguredArduPilotBackend(RangefinderMavlinkMixin, ArduPilotMavlinkBackend):

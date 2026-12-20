@@ -156,6 +156,7 @@ def build_scene(app, args, following=False):
         if args.environment not in SIMULATION_ENVIRONMENTS:
             raise ValueError(f'Unknown environment {args.environment!r}; '
                              f'choose from {list(SIMULATION_ENVIRONMENTS)}')
+
         # load_asset raises if the reference fails; load_environment only logs the error.
         pg.load_asset(SIMULATION_ENVIRONMENTS[args.environment], '/World/layout')
         while context.get_stage_loading_status()[2] > 0:
@@ -163,8 +164,10 @@ def build_scene(app, args, following=False):
 
     if args.world.get('origin'):
         pg.set_global_coordinates(**args.world['origin'])
+
     if args.environment.lower() == 'empty' and not args.world_usd:
         create_empty_world(stage)
+
     if not args.no_ros2:
         create_clock()
 
@@ -178,7 +181,20 @@ def build_scene(app, args, following=False):
     follow_camera = FollowCamera(by_name[args.follow_drone], args.headless) if following else None
     if not following and args.world.get('scene_camera_view'):
         set_camera_view(stage, args.world['scene_camera_view'], args.headless)
+
     return drones, follow_camera
+
+
+def get_spawn_prim(args, spec):
+    world_spawn_prim = args.world.get('world_spawn_prim', 'DroneSpawn')
+    if not world_spawn_prim.startswith('/'):
+        world_spawn_prim = '/World/' + world_spawn_prim
+
+    context = omni.usd.get_context()
+    if context.get_stage().GetPrimAtPath(world_spawn_prim).IsValid():
+        return world_spawn_prim + '/' + spec['model_name']
+    else:
+        return '/World/' + spec['model_name']
 
 
 def spawn_vehicle(app, args, spec, following, context):
@@ -303,19 +319,11 @@ def spawn_vehicle(app, args, spec, following, context):
         for backend in config.backends:
             profile_backend(backend, profiler, spec['model_name'])
 
-    world_spawn_prim = args.world.get('world_spawn_prim', 'DroneSpawn')
-    if not world_spawn_prim.startswith('/'):
-        world_spawn_prim = '/World/' + world_spawn_prim
+    vehicle_spawn_prim = get_spawn_prim(args, spec)
 
-    if context.get_stage().GetPrimAtPath(world_spawn_prim).IsValid():
-        vehicle_path = world_spawn_prim + '/' + spec['model_name']
-    else:
-        vehicle_path = '/World/' + spec['model_name']
-
-    return vehicle_type(vehicle_path, spec.get('usd_path') or ROBOTS[model],
+    return vehicle_type(vehicle_spawn_prim, spec.get('usd_path') or ROBOTS[model],
                       spec['instance'], spec['xyz'],
                       Rotation.from_euler('xyz', spec['rpy']).as_quat(), config=config)
-
 
 
 

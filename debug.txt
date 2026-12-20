@@ -1,3 +1,5 @@
+colcon build --symlink-install --packages-select project_pegasus_isaac_sim
+
 # DEBUG TIME
 
 1. Check the simulation clock source
