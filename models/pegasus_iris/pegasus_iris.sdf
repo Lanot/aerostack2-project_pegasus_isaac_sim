@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
-<!-- RViz only. Keep base_link FLU. The Pegasus Iris has the narrower motor pair
-     at +X, opposite the orientation of the AS2 quadrotor mesh. -->
+<!-- RViz only. Rotate iris.dae so its wider motor pair sits at -X as on the
+     Pegasus Iris. The base_link and camera frames remain unchanged. -->
 <sdf version="1.6">
   <model name="pegasus_iris">
     <link name="base_link">
@@ -8,7 +8,8 @@
         <pose>0 0 0 0 0 3.141592653589793</pose>
         <geometry>
           <mesh>
-            <uri>package://as2_gazebo_assets/models/quadrotor_base/meshes/quadrotor.dae</uri>
+            <uri>model://pegasus_iris/iris.dae</uri>
+            <scale>1 1 1</scale>
           </mesh>
         </geometry>
       </visual>
