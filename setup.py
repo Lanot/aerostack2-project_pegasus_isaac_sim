@@ -14,6 +14,7 @@ setup(
         ('share/' + package_name + '/launch', glob('launch/*.launch.py')),
         ('share/' + package_name + '/config', ['config/camera_rig_world.yaml']),
         ('share/' + package_name + '/config_ground_station', glob('config_ground_station/*.*')),
+        ('share/' + package_name + '/models/pegasus_iris', ['models/pegasus_iris/pegasus_iris.sdf']),
     ],
     scripts=glob('nodes/*.py'),
     install_requires=['setuptools'],

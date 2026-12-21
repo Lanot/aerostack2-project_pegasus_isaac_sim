@@ -1,0 +1,55 @@
+<?xml version="1.0"?>
+<!-- RViz only. Keep base_link FLU. The Pegasus Iris has the narrower motor pair
+     at +X, opposite the orientation of the AS2 quadrotor mesh. -->
+<sdf version="1.6">
+  <model name="pegasus_iris">
+    <link name="base_link">
+      <visual name="body">
+        <pose>0 0 0 0 0 3.141592653589793</pose>
+        <geometry>
+          <mesh>
+            <uri>package://as2_gazebo_assets/models/quadrotor_base/meshes/quadrotor.dae</uri>
+          </mesh>
+        </geometry>
+      </visual>
+      <visual name="nose">
+        <pose>0.08 0 0.055 0 0 0</pose>
+        <geometry><box><size>0.045 0.075 0.025</size></box></geometry>
+        <material><diffuse>1 0 0 1</diffuse></material>
+      </visual>
+      <!-- Keep props on base_link so the display needs no joint states or extra TF. -->
+      <visual name="front_right">
+        <pose>0.138 -0.207 0.023 0 0 0</pose>
+        <geometry><mesh>
+          <uri>package://as2_gazebo_assets/models/quadrotor_base/meshes/propeller_ccw.dae</uri>
+          <scale>0.1 0.1 0.1</scale>
+        </mesh></geometry>
+        <material><diffuse>0.15 0.15 0.15 1</diffuse></material>
+      </visual>
+      <visual name="rear_left">
+        <pose>-0.125 0.219 0.023 0 0 0</pose>
+        <geometry><mesh>
+          <uri>package://as2_gazebo_assets/models/quadrotor_base/meshes/propeller_ccw.dae</uri>
+          <scale>0.1 0.1 0.1</scale>
+        </mesh></geometry>
+        <material><diffuse>0.15 0.15 0.15 1</diffuse></material>
+      </visual>
+      <visual name="front_left">
+        <pose>0.138 0.203 0.023 0 0 0</pose>
+        <geometry><mesh>
+          <uri>package://as2_gazebo_assets/models/quadrotor_base/meshes/propeller_cw.dae</uri>
+          <scale>0.1 0.1 0.1</scale>
+        </mesh></geometry>
+        <material><diffuse>0.15 0.15 0.15 1</diffuse></material>
+      </visual>
+      <visual name="rear_right">
+        <pose>-0.124 -0.222 0.023 0 0 0</pose>
+        <geometry><mesh>
+          <uri>package://as2_gazebo_assets/models/quadrotor_base/meshes/propeller_cw.dae</uri>
+          <scale>0.1 0.1 0.1</scale>
+        </mesh></geometry>
+        <material><diffuse>0.15 0.15 0.15 1</diffuse></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

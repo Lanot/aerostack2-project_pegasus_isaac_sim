@@ -74,26 +74,6 @@ Visualization Manager:
           Show Axes: false
           Show Trail: false
           Value: true
-        rotor_0:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        rotor_1:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        rotor_2:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
-        rotor_3:
-          Alpha: 1
-          Show Axes: false
-          Show Trail: false
-          Value: true
       Mass Properties:
         Inertia: false
         Mass: false
@@ -102,6 +82,23 @@ Visualization Manager:
       Update Interval: 0
       Value: true
       Visual Enabled: true
+    - Alpha: 1
+      Class: rviz_default_plugins/Pose
+      Color: 0; 225; 255
+      Enabled: true
+      Head Length: 0.18
+      Head Radius: 0.08
+      Name: drone0 Forward
+      Shaft Length: 0.52
+      Shaft Radius: 0.025
+      Shape: Arrow
+      Topic:
+        Depth: 5
+        Durability Policy: Volatile
+        History Policy: Keep Last
+        Reliability Policy: Best Effort
+        Value: /drone0/self_localization/pose
+      Value: true
     - Class: rviz_default_plugins/Marker
       Enabled: true
       Name: ReferencePose
