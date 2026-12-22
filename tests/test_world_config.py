@@ -15,6 +15,21 @@ from scripts.world_config import camera_frequency, load_world, platform_config
 
 
 class WorldTests(unittest.TestCase):
+    def test_as2_launch_parameter_structure(self):
+        try:
+            from as2_core.launch_param_utils import read_complete_yaml_text
+        except ModuleNotFoundError as exc:
+            self.skipTest(f'AS2 launch environment unavailable: {exc}')
+
+        # AS2 infers the indentation step, so valid YAML can lose a nesting level.
+        source = (ROOT / 'config/config.yaml').read_text()
+        params, _ = read_complete_yaml_text(source)
+        self.assertEqual(params, yaml.safe_load(source))
+
+    def test_trajectory_behavior_has_plugin(self):
+        config = yaml.safe_load((ROOT / 'config/config.yaml').read_text())
+        self.assertTrue(config['/**']['TrajectoryGeneratorBehavior']['ros__parameters']['plugin_name'])
+
     def write_world(self, directory, drones, **extra):
         path = Path(directory) / 'world.yaml'
         path.write_text(yaml.safe_dump(dict(world_name='empty', drones=drones, **extra)))

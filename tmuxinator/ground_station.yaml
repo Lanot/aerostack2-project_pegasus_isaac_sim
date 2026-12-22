@@ -34,8 +34,8 @@ windows:
       panes:
       <%- if keyboard_teleop %>
         - ros2 launch as2_keyboard_teleoperation as2_keyboard_teleoperation_launch.py
-            initial_mode:=speed speed_frame_id:=base_link pose_frame_id:=earth
             namespace:=<%= drone_namespace %> use_sim_time:=<%= use_sim_time %>
+            initial_mode:=speed speed_frame_id:=base_link pose_frame_id:=earth
       <%- end %>
       <%- if rviz %>
         - ./test_rviz.sh <%= drone_namespace %> <%= use_sim_time %>

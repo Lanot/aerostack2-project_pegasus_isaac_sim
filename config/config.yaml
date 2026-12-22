@@ -31,6 +31,10 @@
       # use_gps: true
       # set_origin_on_start: true
 
+  controller_manager:
+    ros__parameters:
+      use_bypass: false
+
   # Behaviors Motion
   TakeoffBehavior:
     ros__parameters:
@@ -49,6 +53,10 @@
     ros__parameters:
       follow_path_plugin_name: "follow_path_plugin_position"
       # follow_path_plugin_name: "follow_path_plugin_trajectory"
+
+  TrajectoryGeneratorBehavior:
+    ros__parameters:
+      plugin_name: "dynamic_mav_trajectory_generator"
 
   # Hardware Interfaces
   usb_camera_interface:
