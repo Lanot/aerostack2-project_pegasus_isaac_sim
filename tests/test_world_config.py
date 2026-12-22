@@ -2,6 +2,7 @@
 from pathlib import Path
 import json
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -224,6 +225,41 @@ class WorldTests(unittest.TestCase):
                    'puts ERB.new(File.read(ARGV[0]), trim_mode: "-").result(binding)')
         return subprocess.check_output(['ruby', '-e', program,
             str(ROOT / 'tmuxinator' / (name + '.yaml')), json.dumps(settings)], text=True)
+
+    def test_odometry_source_matches_autopilot(self):
+        with tempfile.TemporaryDirectory() as directory:
+            platform = Path(directory) / 'leader.yaml'
+            platform.write_text(yaml.safe_dump({'/**': {'ros__parameters': {'target_system_id': 3}}}))
+            for autopilot, sim_time in (('px4', 'true'), ('ardupilot', 'true'), ('ardupilot', 'false')):
+                with self.subTest(autopilot=autopilot, sim_time=sim_time):
+                    settings = dict(autopilot=autopilot, drone_namespace='leader',
+                                    platform_config_file=str(platform), use_sim_time=sim_time)
+                    windows = yaml.safe_load(self.render_template('aerostack2', settings))['windows']
+                    panes = next(w['platform']['panes'] for w in windows if 'platform' in w)
+                    commands = [cmd for cmd in panes if isinstance(cmd, str)]
+                    drivers = [cmd for cmd in commands if 'as2_platform_pixhawk' in cmd]
+                    self.assertEqual(len(drivers), int(autopilot == 'px4'))
+                    tools = [shlex.split(cmd) for cmd in commands
+                             if cmd.startswith('ros2 run topic_tools') and 'mavros/' in cmd]
+                    if autopilot == 'px4':
+                        self.assertFalse(tools)
+                        continue
+                    self.assertCountEqual([args[3:6] for args in tools], [
+                        ['relay', 'mavros/imu/data_raw', 'bridge/fmu/out/imu'],
+                        ['transform', 'mavros/local_position/odom', 'sensor_measurements/odom'],
+                        ['transform', 'mavros/global_position/global', 'bridge/fmu/out/gps'],
+                    ])
+                    for args in tools:
+                        self.assertIn('__ns:=/leader', args)
+                        self.assertIn('use_sim_time:=' + sim_time, args)
+                        if args[3] == 'transform':
+                            expression = args[7]
+                            compile(expression, '<topic_tools transform>', 'eval')
+                            self.assertIn("'leader/base_link'", expression)
+                            if args[6] == 'nav_msgs/msg/Odometry':
+                                self.assertIn("'leader/odom'", expression)
+                            self.assertIn('get_clock().now()' if sim_time == 'true'
+                                          else 'stamp=m.header.stamp', expression)
 
     def test_teleop_frames_and_ground_station_rviz(self):
         for name, settings in (

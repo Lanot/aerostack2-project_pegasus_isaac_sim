@@ -76,20 +76,21 @@ the plugin even with bypass enabled.
 
 ## ArduPilot through MAVROS
 
-**The current ArduPilot launch has a gap in the command path.**
-The `--autopilot ardupilot` branch in [tmuxinator/aerostack2.yaml](../tmuxinator/aerostack2.yaml)
-starts `mavros apm.launch` and relays IMU and GPS data. After the conditional,
-both autopilot branches launch `as2_platform_pixhawk`. That driver publishes
-PX4 DDS messages. The launcher provides no connection from AS2 velocity
-commands to MAVROS velocity setpoints. Receiving MAVROS telemetry alone
-therefore cannot confirm that AS2 teleop reaches ArduPilot.
+**The ArduPilot launch provides localization for RViz.** The
+[`--autopilot ardupilot` branch](../tmuxinator/aerostack2.yaml) starts MAVROS,
+one `topic_tools relay` for IMU data and two `topic_tools transform`
+processes for odometry and GPS.
+Only the PX4 branch starts `as2_platform_pixhawk`. The ArduPilot branch
+has no AS2 driver that forwards velocity commands to MAVROS. A working
+RViz pose therefore confirms the sensor path only.
 
 With an ArduPilot-compatible AS2 driver, the manager flag would have the
 same meaning. The driver would advertise its supported modes, provide
-odometry and platform status, and forward velocity commands through a topic
+platform status, and forward velocity commands through a topic
 such as `/drone0/mavros/setpoint_velocity/cmd_vel`. It would also need to
 request and recognize [ArduCopter Guided mode](https://ardupilot.org/dev/docs/copter-commands-in-guided-mode.html)
-and report external control to AS2.
+and report external control to AS2. If that driver also publishes AS2
+odometry, give the estimator a single source by disabling the duplicate feed.
 
 The sibling `as2_platform_mavlink` package publishes MAVROS setpoints, but
 this checkout requests and checks `OFFBOARD` explicitly. Switching the
@@ -125,7 +126,32 @@ For PX4, look for the platform publisher and a DDS subscriber on the PX4
 topic. For MAVROS, look for a setpoint publisher feeding the MAVROS
 subscriber. A subscriber alone does not establish a command source.
 
-### If RViz loses `earth` and teleop loses its controller service
+### If RViz reports a missing `earth` frame
+
+With ArduPilot, the AS2 `raw_odometry` plugin creates the TF chain on its
+first odometry message. Check each step in a separate terminal.
+
+```bash
+ros2 topic echo /drone0/mavros/local_position/odom --once --qos-reliability best_effort
+ros2 topic echo /drone0/sensor_measurements/odom --once --qos-reliability best_effort
+ros2 topic echo /drone0/self_localization/pose --once --qos-reliability best_effort
+```
+
+The odometry transform uses the MAVROS local ENU origin as the AS2 odometry
+origin. It preserves pose, twist and covariance, and labels the frames
+`drone0/odom` and `drone0/base_link`. The GPS transform preserves the fix and
+uses `drone0/base_link` on `/drone0/bridge/fmu/out/gps` for the RViz map.
+
+With simulation time enabled, each transform reads its own node clock via
+the single-node Jazzy `topic_tools transform` executor. Both outputs use
+Isaac time at receipt. Messages received before the first `/clock` tick have
+stamp zero. With simulation time disabled, both retain the MAVROS timestamp.
+A plain relay would keep the original frame names and timestamps in either case.
+
+`topic_tools transform` rewrites messages. The AS2 estimator publishes the
+actual TF chain from odometry. Leave RViz fixed to `earth` and avoid adding
+a second static publisher for the same frames. GPS alone cannot initialize
+this odometry plugin.
 
 Check that the estimator and controller started before changing bypass.
 In the observed startup failure, inconsistent indentation caused the AS2

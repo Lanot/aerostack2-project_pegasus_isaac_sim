@@ -27,6 +27,9 @@ if autopilot == "ardupilot"
   platform_params = YAML.safe_load(File.read(platform_config_file)).fetch("/**").fetch("ros__parameters")
   mavros_system_id = Integer(platform_params.fetch("target_system_id"))
   mavros_port = 14601 + (mavros_system_id - 1) * 10
+  # Jazzy topic_tools transform spins one node per process on the global executor.
+  # Use its /clock time because MAVROS stamps messages in wall time.
+  mavros_stamp = use_sim_time ? "rclpy.get_global_executor().get_nodes()[0].get_clock().now().to_msg()" : "m.header.stamp"
 end
 %>
 name: <%= drone_namespace %>
@@ -66,14 +69,30 @@ windows:
             -r __ns:=/<%= drone_namespace %>
             -p use_sim_time:=<%= use_sim_time %>
 
-        # /drone0/mavros/global_position/global -> sensor_msgs/NavSatFix (fused with immu/baro)
-        # Sea-level altitude       153.1600 m
-        # OK - Geoid correction         +25.4534 m
-        # OK - NavSatFix altitude       178.6134 m
-        - ros2 run topic_tools relay mavros/global_position/global bridge/fmu/out/gps
-            --ros-args
-            -r __ns:=/<%= drone_namespace %>
-            -p use_sim_time:=<%= use_sim_time %>
+        # MAVROS already supplies local ENU pose and body FLU twist. AS2 owns TF.
+        - >-
+          ros2 run topic_tools transform
+          mavros/local_position/odom sensor_measurements/odom nav_msgs/msg/Odometry
+          "nav_msgs.msg.Odometry(
+          header=std_msgs.msg.Header(stamp=<%= mavros_stamp %>, frame_id='<%= drone_namespace %>/odom'),
+          child_frame_id='<%= drone_namespace %>/base_link',
+          pose=m.pose, twist=m.twist)"
+          --import rclpy nav_msgs nav_msgs.msg std_msgs std_msgs.msg
+          --wait-for-start --qos-profile sensor_data
+          --ros-args -r __ns:=/<%= drone_namespace %> -p use_sim_time:=<%= use_sim_time %>
+
+        # RViz AerialMap needs the namespaced body frame and the same clock as TF.
+        - >-
+          ros2 run topic_tools transform
+          mavros/global_position/global bridge/fmu/out/gps sensor_msgs/msg/NavSatFix
+          "sensor_msgs.msg.NavSatFix(
+          header=std_msgs.msg.Header(stamp=<%= mavros_stamp %>, frame_id='<%= drone_namespace %>/base_link'),
+          status=m.status, latitude=m.latitude, longitude=m.longitude, altitude=m.altitude,
+          position_covariance=m.position_covariance,
+          position_covariance_type=m.position_covariance_type)"
+          --import rclpy sensor_msgs sensor_msgs.msg std_msgs std_msgs.msg
+          --wait-for-start --qos-profile sensor_data
+          --ros-args -r __ns:=/<%= drone_namespace %> -p use_sim_time:=<%= use_sim_time %>
 
 #        # Reapply RAW_IMU at 200 Hz every 5 wall-clock seconds after QGC overrides.
 #        - >-
@@ -156,12 +175,10 @@ windows:
           -r __ns:=/<%= drone_namespace %>
           -p use_sim_time:=<%= use_sim_time %>
 
-      <% end %>
-        #
         - AEROSTACK2_SIMULATION_DRONE_ID=<%= drone_namespace %> ros2 launch as2_platform_pixhawk pixhawk_launch.py
             namespace:=<%= drone_namespace %>
             platform_config_file:="<%= platform_config_file %>"
-            
+      <% end %>
 
   <% unless video_routes.empty? %>
   - video_relay:
