@@ -253,7 +253,8 @@ Visualization Manager:
       Enabled: true
       Name: AerialMap
       Object URI: "https://mt1.google.com/vt/lyrs=s&x={x}&y={y}&z={z}&scale=1"
-      TF tolerance: 0.10000000149011612
+      # ArduPilot local odometry updates about every 0.33 s of simulation time.
+      TF tolerance: 0.5
       Timeout: 3
       Topic:
         Depth: 5
