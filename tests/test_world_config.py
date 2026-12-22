@@ -200,24 +200,43 @@ class WorldTests(unittest.TestCase):
                 with self.subTest(options=options), self.assertRaises(ValueError):
                     load_world(self.write_world(directory, [{'model_name': 'a'}], **options))
 
-    def test_camera_override_is_forwarded_only_when_explicit(self):
+    def render_template(self, name, settings):
         import shutil
         if not shutil.which('ruby'):
             self.skipTest('Ruby is required to render tmuxinator ERB')
         program = ('require "erb"; require "json"; '
                    '@settings=JSON.parse(ARGV[1]); '
                    'puts ERB.new(File.read(ARGV[0]), trim_mode: "-").result(binding)')
+        return subprocess.check_output(['ruby', '-e', program,
+            str(ROOT / 'tmuxinator' / (name + '.yaml')), json.dumps(settings)], text=True)
+
+    def test_teleop_frames_and_ground_station_rviz(self):
+        for name, settings in (
+            ('aerostack2', dict(drone_namespace='drone0', use_sim_time='true')),
+            ('ground_station', dict(drone_namespace='drone0,drone1', keyboard_teleop='true',
+                                    rviz='true')),
+        ):
+            with self.subTest(template=name):
+                windows = yaml.safe_load(self.render_template(name, settings))['windows']
+                panes = [cmd for window in windows for pane in window.values()
+                         for cmd in pane['panes'] if isinstance(cmd, str)]
+                teleop, = [cmd for cmd in panes if 'as2_keyboard_teleoperation' in cmd]
+                for arg in ('initial_mode:=speed', 'speed_frame_id:=base_link',
+                            'pose_frame_id:=earth', 'use_sim_time:=true',
+                            'namespace:=' + settings['drone_namespace']):
+                    self.assertIn(arg, teleop.split())
+                if name == 'ground_station':
+                    self.assertIn('./test_rviz.sh drone0,drone1 true', panes)
+
+    def test_camera_override_is_forwarded_only_when_explicit(self):
         for override, expected in (('', None), ('true', '--follow-camera'),
                                    ('false', '--no-follow-camera')):
             settings = dict(headless='true' if override == 'true' else 'false',
                             base_launch='true', drone_namespace='drone0',
                             follow_camera=override, follow_drone='drone0',
                             simulation_config_file='config/world.yaml')
-            result = subprocess.run(['ruby', '-e', program,
-                str(ROOT / 'tmuxinator/aerostack2.yaml'), json.dumps(settings)],
-                capture_output=True, text=True)
-            self.assertEqual(result.returncode, 0, result.stderr)
-            command = next(line for line in result.stdout.splitlines()
+            rendered = self.render_template('aerostack2', settings)
+            command = next(line for line in rendered.splitlines()
                            if 'bash launch_isaacsim.bash' in line)
             if expected:
                 self.assertIn(expected, command)
