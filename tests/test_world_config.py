@@ -246,8 +246,8 @@ class WorldTests(unittest.TestCase):
                     self.assertEqual(len(mavros), int(autopilot == 'ardupilot'))
                     self.assertEqual(len(platforms), int(autopilot == 'ardupilot'))
                     behaviors = next(w['behaviors']['panes'][0] for w in windows if 'behaviors' in w)
-                    for name in ('takeoff', 'land'):
-                        self.assertEqual(f'{name}_plugin_name:={name}_plugin_platform' in behaviors,
+                    for name, plugin in (('takeoff', 'platform'), ('land', 'speed')):
+                        self.assertEqual(f'{name}_plugin_name:={name}_plugin_{plugin}' in behaviors,
                                          autopilot == 'ardupilot')
                     if autopilot == 'ardupilot':
                         self.assertEqual(mavros[0][:4], ['ros2', 'launch', 'mavros', 'apm.launch'])
@@ -256,6 +256,11 @@ class WorldTests(unittest.TestCase):
                         self.assertIn('tgt_system:=3', mavros[0])
                         self.assertIn('__ns:=/leader', platforms[0])
                         self.assertIn('__node:=platform', platforms[0])
+                        for source, target in [('raw/attitude', 'attitude'),
+                                               ('velocity/cmd_vel', 'cmd_vel'),
+                                               ('position/local', 'position')]:
+                            self.assertIn(f'mavros/setpoint_{source}:=platform/unused/{target}',
+                                          platforms[0])
                         self.assertIn('mavros/local_position/odom:=simulation/odom', platforms[0])
                         self.assertIn('$mavlink_share/config/platform_config_file.yaml', platforms[0])
                         self.assertIn('control_modes_file:=$mavlink_share/config/control_modes.yaml', platforms[0])

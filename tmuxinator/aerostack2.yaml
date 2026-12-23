@@ -90,6 +90,8 @@ windows:
           --ros-args -r __ns:=/<%= drone_namespace %> -r __node:=mavros_odom
           -p use_sim_time:=<%= use_sim_time %>
 
+        # Keep the stock driver's PX4 idle setpoints away from ArduCopter.
+        # A setpoint during GUIDED takeoff cancels the native climb, including QGC's.
         - >-
           mavlink_share="$(ros2 pkg prefix --share as2_platform_mavlink)" &&
           ros2 run as2_platform_mavlink as2_platform_mavlink_node --ros-args
@@ -97,7 +99,9 @@ windows:
           -r mavros/local_position/odom:=simulation/odom
           --params-file "$mavlink_share/config/platform_config_file.yaml"
           -p control_modes_file:="$mavlink_share/config/control_modes.yaml"
-          -p arducopter:=true -p takeoff_height:=2.0
+          -r mavros/setpoint_raw/attitude:=platform/unused/attitude
+          -r mavros/setpoint_velocity/cmd_vel:=platform/unused/cmd_vel
+          -r mavros/setpoint_position/local:=platform/unused/position
           -p use_sim_time:=<%= use_sim_time %>
 
         # Mirror AS2's sensor topics while keeping the MAVROS sources for other consumers.

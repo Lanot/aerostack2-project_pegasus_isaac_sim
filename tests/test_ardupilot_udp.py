@@ -14,6 +14,14 @@ from scripts.autopilot.ardupilot.launch import MAVLINK_BASE_PORT, sitl_command
 from scripts.autopilot.ardupilot.runtime import create_backends
 
 
+def test_sitl_intervals_are_numeric_and_keep_heartbeat():
+    # SITL reads the file verbatim. ArduPilot 4.6 can parse a comment as "0 0".
+    config = (ROOT / 'config/ardupilot/message-intervals-chan0.txt').read_text(encoding='ascii')
+    rows = [line.split() for line in config.splitlines() if line.strip()]
+    assert all(len(row) == 2 and all(field.isdecimal() for field in row) for row in rows)
+    assert [interval for msg, interval in rows if msg == '0'] == ['500']
+
+
 def tool(instance):
     return types.SimpleNamespace(ardupilot_dir='/ardupilot', vehicle_id=instance, model='JSON',
         _get_vehicle_frame=lambda: 'gazebo-iris', _sitl_already_exists=lambda: True,

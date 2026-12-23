@@ -76,26 +76,34 @@ the plugin even with bypass enabled.
 
 ## ArduPilot through MAVROS
 
-**The ArduPilot launch provides localization for RViz.** The
-[`--autopilot ardupilot` branch](../tmuxinator/aerostack2.yaml) starts MAVROS,
-one `topic_tools relay` for IMU data and two `topic_tools transform`
-processes for odometry and GPS.
-Only the PX4 branch starts `as2_platform_pixhawk`. The ArduPilot branch
-has no AS2 driver that forwards velocity commands to MAVROS. A working
-RViz pose therefore confirms the sensor path only.
+The [ArduPilot launch](../tmuxinator/aerostack2.yaml) uses MAVROS and the
+stock `as2_platform_mavlink` driver for telemetry and odometry. It remaps
+the driver's setpoint outputs to `platform/unused/*` within each namespace.
+The driver continuously sends PX4 idle commands, which can interrupt
+[ArduCopter Guided takeoff](https://ardupilot.org/dev/docs/copter-commands-in-guided-mode.html)
+even when QGroundControl initiates the flight.
 
-With an ArduPilot-compatible AS2 driver, the manager flag would have the
-same meaning. The driver would advertise its supported modes, provide
-platform status, and forward velocity commands through a topic
-such as `/drone0/mavros/setpoint_velocity/cmd_vel`. It would also need to
-request and recognize [ArduCopter Guided mode](https://ardupilot.org/dev/docs/copter-commands-in-guided-mode.html)
-and report external control to AS2. If that driver also publishes AS2
-odometry, give the estimator a single source by disabling the duplicate feed.
+Use the workspace version of `as2_keyboard_teleoperation`. On **t**, the
+keyboard queries each selected drone's `mavros/vehicle_info_get` service.
+For ArduCopter it waits for local position and ground status, requests
+`GUIDED`, confirms the mode, arms and requests a 2 m takeoff. Wait for
+`Guided keyboard control ready` before moving. Keyboard velocity, position,
+hover and landing commands go directly to MAVROS for this flight.
+Landing uses ArduCopter's `LAND` mode. A mode change or disarm ends
+keyboard setpoint forwarding.
 
-The sibling `as2_platform_mavlink` package publishes MAVROS setpoints, but
-this checkout requests and checks `OFFBOARD` explicitly. Switching the
-package name alone would leave the ArduCopter mode handling unresolved.
-Neither value of `use_bypass` fixes that integration.
+This path bypasses the AS2 motion controller. The stock platform still
+reports `offboard: false` in `GUIDED`, so check `/drone0/mavros/state`
+for the actual mode and arm state. AS2 autonomous behaviors still depend
+on platform support. For a QGroundControl flight, use its own Takeoff
+action. Arming alone leaves the vehicle on the ground.
+
+The Pegasus launcher copies
+[`message-intervals-chan0.txt`](../config/ardupilot/message-intervals-chan0.txt)
+unchanged. Use one numeric message ID and interval in milliseconds per
+line. The entry `0 500` requests two heartbeats per simulated second.
+ArduPilot 4.6 can read a comment as `0 0` and stop broadcasting heartbeats.
+Restart SITL after editing the file.
 
 ## Check a running simulation
 
