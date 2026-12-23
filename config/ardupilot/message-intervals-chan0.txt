@@ -1,3 +1,6 @@
+# HEARTBEAT (2 Hz in simulation, about every 2.5 s at 0.2x)
+0 500
+
 # Attitude and localization (20 Hz)
 30 50
 31 50
