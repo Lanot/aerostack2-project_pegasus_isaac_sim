@@ -96,11 +96,11 @@ ros2 topic echo /drone0/points_slam --field width --use-sim-time
 ros2 topic echo /drone0/points_msckf --field width --use-sim-time
 
 
-PX4 Gyro + Accel combined
-ros2 topic hz /drone0/fmu/out/sensor_combined --use-sim-time
+#PX4 Gyro + Accel combined
+#ros2 topic hz /drone0/fmu/out/sensor_combined --use-sim-time
 
-Custom Gyro + Accel combined
-ros2 topic hz /drone0/bridge/out/imu --use-sim-time
+#Custom Gyro + Accel combined
+#ros2 topic hz /drone0/bridge/out/imu --use-sim-time
 
 
 
@@ -191,7 +191,7 @@ python3 /home/tolik/sim/IsaacSim-Extensions/PegasusSimulator/tools/camera_rig_ca
   --imu-axes frd \
   > /tmp/kalibr_stereo.yaml
 
-Use that generated chain in OpenVINS and retain /drone0/bridge/out/imu as its IMU input. Restart Isaac Sim after changing the payload.
+#Use that generated chain in OpenVINS and retain /drone0/bridge/out/imu as its IMU input. Restart Isaac Sim after changing the payload.
 
 
 # Debug IMU

@@ -133,25 +133,28 @@ first odometry message. Check each step in a separate terminal.
 
 ```bash
 ros2 topic echo /drone0/mavros/local_position/odom --once --qos-reliability best_effort
+ros2 topic echo /drone0/simulation/odom --once --qos-reliability best_effort
+ros2 topic info /drone0/sensor_measurements/odom --verbose
 ros2 topic echo /drone0/sensor_measurements/odom --once --qos-reliability best_effort
 ros2 topic echo /drone0/self_localization/pose --once --qos-reliability best_effort
 ```
 
-The odometry transform uses the MAVROS local ENU origin as the AS2 odometry
-origin. It preserves pose, twist and covariance, and labels the frames
-`drone0/odom` and `drone0/base_link`. The GPS transform preserves the fix and
-uses `drone0/base_link` on `/drone0/bridge/fmu/out/gps` for the RViz map.
+The first local position can take several minutes while ArduPilot initializes
+its estimator in a slow simulation. Once it arrives, `ros2 run topic_tools transform`
+stamps MAVROS odometry using Isaac Sim's `/clock` and sends it to the MAVLink
+platform on `simulation/odom`. The platform sets `drone0/odom` and
+`drone0/base_link`. It must be the only publisher on `sensor_measurements/odom`.
+A second stream with wall-clock timestamps can cause `TF_OLD_DATA`.
 
-With simulation time enabled, each transform reads its own node clock via
-the single-node Jazzy `topic_tools transform` executor. Both outputs use
-Isaac time at receipt. Messages received before the first `/clock` tick have
-stamp zero. With simulation time disabled, both retain the MAVROS timestamp.
-A plain relay would keep the original frame names and timestamps in either case.
+RViz AerialMap uses Best Effort delivery on `/viz/drone0/gps`. A second
+`topic_tools transform` copies `/drone0/sensor_measurements/gps` with the
+simulation timestamp and frame `drone0/base_link`. Before the first clock
+tick, the ROS simulation clock reads zero.
+Both odometry and map fixes retain their source timestamps when simulation
+time is disabled.
 
-`topic_tools transform` rewrites messages. The AS2 estimator publishes the
-actual TF chain from odometry. Leave RViz fixed to `earth` and avoid adding
-a second static publisher for the same frames. GPS alone cannot initialize
-this odometry plugin.
+Keep the RViz fixed frame set to `earth`. The AS2 estimator publishes the TF
+chain after receiving odometry. GPS alone cannot initialize this plugin.
 
 Check that the estimator and controller started before changing bypass.
 In the observed startup failure, inconsistent indentation caused the AS2

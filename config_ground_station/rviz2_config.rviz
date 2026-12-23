@@ -261,9 +261,7 @@ Visualization Manager:
         Durability Policy: Volatile
         History Policy: Keep Last
         Reliability Policy: Best Effort
-        Value: /drone0/bridge/fmu/out/gps
-        # /fmu/out/vehicle_global_position -> px4_msgs/msg/VehicleGlobalPosition (fused with immu/baro)
-        # /drone0/mavros/global_position/global -> sensor_msgs/NavSatFix (fused with immu/baro)
+        Value: /viz/drone0/gps
       Use Local Map:
         Meter per Pixel (Zoom 0): 0
         Origin CRS: ""

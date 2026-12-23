@@ -461,14 +461,6 @@ colcon build --packages-select project_pegasus_isaac_sim --symlink-install
 source install/setup.bash
 ```
 
-Check Bridged IMU output
-```bash
-ros2 topic hz /drone0/bridge/out/imu --use-sim-time
-
-ros2 topic echo /drone0/bridge/out/imu \
-  --qos-reliability best_effort --once
-```
-
 These commands read `/drone0/fmu/out/vehicle_imu` and publish
 `/drone0/sensors/imu_px4`. Relative names resolve within `namespace`;
 absolute names beginning with `/` remain absolute. Configure OpenVINS to use

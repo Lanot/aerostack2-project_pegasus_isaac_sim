@@ -5,11 +5,21 @@ from pathlib import Path
 import unittest
 import xml.etree.ElementTree as ET
 
+import yaml
+
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class IrisDisplayTest(unittest.TestCase):
+    def test_rviz_inputs(self):
+        config = yaml.safe_load((ROOT / 'config_ground_station/rviz2_config.rviz').read_text())
+        manager = config['Visualization Manager']
+        self.assertEqual(manager['Global Options']['Fixed Frame'], 'earth')
+        aerial, = [d for d in manager['Displays'] if d['Class'] == 'rviz_satellite/AerialMap']
+        self.assertEqual(aerial['Topic']['Value'], '/viz/drone0/gps')
+        self.assertEqual(aerial['Topic']['Reliability Policy'], 'Best Effort')
+
     def test_body_and_motors_match_pegasus(self):
         model = ET.parse(ROOT / 'models/pegasus_iris/pegasus_iris.sdf').find('model')
         base = model.find("link[@name='base_link']")

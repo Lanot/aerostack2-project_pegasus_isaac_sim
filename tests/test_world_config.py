@@ -242,7 +242,7 @@ class WorldTests(unittest.TestCase):
                     mavros = [shlex.split(cmd) for cmd in commands
                               if cmd.startswith('ros2 launch mavros ') or ' mavros_launch.py' in cmd]
                     platforms = [shlex.split(cmd) for cmd in commands
-                                 if ' as2_platform_mavlink_launch.py' in cmd]
+                                 if 'ros2 run as2_platform_mavlink as2_platform_mavlink_node' in cmd]
                     self.assertEqual(len(mavros), int(autopilot == 'ardupilot'))
                     self.assertEqual(len(platforms), int(autopilot == 'ardupilot'))
                     behaviors = next(w['behaviors']['panes'][0] for w in windows if 'behaviors' in w)
@@ -254,30 +254,34 @@ class WorldTests(unittest.TestCase):
                         self.assertIn('namespace:=leader', mavros[0])
                         self.assertIn('fcu_url:=udp://127.0.0.1:14621@', mavros[0])
                         self.assertIn('tgt_system:=3', mavros[0])
-                        self.assertIn('namespace:=leader', platforms[0])
-                    tools = [shlex.split(cmd) for cmd in commands
-                             if cmd.startswith('ros2 run topic_tools') and 'mavros/' in cmd]
-                    if autopilot == 'px4':
-                        self.assertFalse(tools)
-                        continue
-                    self.assertCountEqual([args[3:6] for args in tools], [
-                        ['relay', 'mavros/imu/data', 'sensor_measurements/imu'],
-                        ['relay', 'mavros/global_position/global', 'sensor_measurements/gps'],
-                        ['relay', 'mavros/battery', 'sensor_measurements/battery'],
-                        ['relay', 'mavros/imu/data_raw', 'bridge/fmu/out/imu'],
-                        ['transform', 'mavros/local_position/odom', 'sensor_measurements/odom'],
-                        ['transform', 'mavros/global_position/global', 'bridge/fmu/out/gps'],
-                    ])
+                        self.assertIn('__ns:=/leader', platforms[0])
+                        self.assertIn('__node:=platform', platforms[0])
+                        self.assertIn('mavros/local_position/odom:=simulation/odom', platforms[0])
+                        self.assertIn('$mavlink_share/config/platform_config_file.yaml', platforms[0])
+                        self.assertIn('control_modes_file:=$mavlink_share/config/control_modes.yaml', platforms[0])
+                        self.assertIn('use_sim_time:=' + sim_time, platforms[0])
+                    tools = [shlex.split(cmd) for cmd in commands if cmd.startswith('ros2 run topic_tools')]
+                    expected = [['transform', 'sensor_measurements/gps', '/viz/leader/gps']]
+                    if autopilot == 'ardupilot':
+                        expected.extend([
+                            ['transform', 'mavros/local_position/odom', 'simulation/odom'],
+                            ['relay', 'mavros/imu/data', 'sensor_measurements/imu'],
+                            ['relay', 'mavros/global_position/global', 'sensor_measurements/gps'],
+                            ['relay', 'mavros/battery', 'sensor_measurements/battery'],
+                        ])
+                    self.assertCountEqual([args[3:6] for args in tools], expected)
                     for args in tools:
                         self.assertIn('__ns:=/leader', args)
                         self.assertIn('use_sim_time:=' + sim_time, args)
                         if args[3] == 'transform':
+                            self.assertIn('--wait-for-start', args)
+                            self.assertEqual(args[args.index('--qos-profile') + 1], 'sensor_data')
                             expression = args[7]
                             compile(expression, '<topic_tools transform>', 'eval')
                             self.assertIn("'leader/base_link'", expression)
-                            if args[6] == 'nav_msgs/msg/Odometry':
+                            if args[5] == 'simulation/odom':
                                 self.assertIn("'leader/odom'", expression)
-                            self.assertIn('get_clock().now()' if sim_time == 'true'
+                            self.assertIn('get_clock().now().to_msg()' if sim_time == 'true'
                                           else 'stamp=m.header.stamp', expression)
 
     def test_teleop_frames_and_ground_station_rviz(self):

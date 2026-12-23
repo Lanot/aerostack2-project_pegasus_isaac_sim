@@ -6,6 +6,8 @@ video_relay = @settings["video_relay"] == "true"
 video_routes = video_relay ? JSON.parse(File.read(@settings["video_relay_config_file"])) : []
 headless = @settings["headless"] == "true"
 use_sim_time = @settings["use_sim_time"] == "true"
+# Jazzy topic_tools spins one node per transform. Its ROS clock follows Isaac Sim's /clock.
+sensor_stamp = use_sim_time ? "rclpy.get_global_executor().get_nodes()[0].get_clock().now().to_msg()" : "m.header.stamp"
 simulation_log_file = @settings["simulation_log_file"].to_s
 px4_env_file = @settings["px4_env_file"].to_s
 autopilot = @settings.fetch("autopilot", "px4")
@@ -27,9 +29,6 @@ if autopilot == "ardupilot"
   platform_params = YAML.safe_load(File.read(platform_config_file)).fetch("/**").fetch("ros__parameters")
   mavros_system_id = Integer(platform_params.fetch("target_system_id"))
   mavros_port = 14601 + (mavros_system_id - 1) * 10
-  # Jazzy topic_tools transform spins one node per process on the global executor.
-  # Use its /clock time because MAVROS stamps messages in wall time.
-  mavros_stamp = use_sim_time ? "rclpy.get_global_executor().get_nodes()[0].get_clock().now().to_msg()" : "m.header.stamp"
 end
 %>
 name: <%= drone_namespace %>
@@ -57,7 +56,21 @@ windows:
         - MicroXRCEAgent udp4 -p 8888
       <% end %>
 
-      # One autopilot IMU bridge per drone, including non-base swarm sessions.
+        # AerialMap looks up the drone's body frame at the GPS fix timestamp.
+        - >-
+          ros2 run topic_tools transform
+          sensor_measurements/gps /viz/<%= drone_namespace %>/gps sensor_msgs/msg/NavSatFix
+          "sensor_msgs.msg.NavSatFix(
+          header=std_msgs.msg.Header(stamp=<%= sensor_stamp %>, frame_id='<%= drone_namespace %>/base_link'),
+          status=m.status, latitude=m.latitude, longitude=m.longitude, altitude=m.altitude,
+          position_covariance=m.position_covariance,
+          position_covariance_type=m.position_covariance_type)"
+          --import rclpy sensor_msgs sensor_msgs.msg std_msgs std_msgs.msg
+          --wait-for-start --qos-profile sensor_data
+          --ros-args -r __ns:=/<%= drone_namespace %> -r __node:=rviz_gps
+          -p use_sim_time:=<%= use_sim_time %>
+
+      # Autopilot platform and sensor feeds.
       <% if autopilot == "ardupilot" %>
         # MAVROS adds /mavros itself. Bind to this instance's MAVProxy output.
         - ros2 launch mavros apm.launch
@@ -65,8 +78,26 @@ windows:
             fcu_url:="udp://127.0.0.1:<%= mavros_port %>@"
             tgt_system:=<%= mavros_system_id %>
 
-        - ros2 launch as2_platform_mavlink as2_platform_mavlink_launch.py
-            namespace:=<%= drone_namespace.shellescape %>
+        # The platform consumes simulation/odom and owns sensor_measurements/odom.
+        - >-
+          ros2 run topic_tools transform
+          mavros/local_position/odom simulation/odom nav_msgs/msg/Odometry
+          "nav_msgs.msg.Odometry(
+          header=std_msgs.msg.Header(stamp=<%= sensor_stamp %>, frame_id='<%= drone_namespace %>/odom'),
+          child_frame_id='<%= drone_namespace %>/base_link', pose=m.pose, twist=m.twist)"
+          --import rclpy nav_msgs nav_msgs.msg std_msgs std_msgs.msg
+          --wait-for-start --qos-profile sensor_data
+          --ros-args -r __ns:=/<%= drone_namespace %> -r __node:=mavros_odom
+          -p use_sim_time:=<%= use_sim_time %>
+
+        - >-
+          mavlink_share="$(ros2 pkg prefix --share as2_platform_mavlink)" &&
+          ros2 run as2_platform_mavlink as2_platform_mavlink_node --ros-args
+          -r __node:=platform -r __ns:=/<%= drone_namespace.shellescape %>
+          -r mavros/local_position/odom:=simulation/odom
+          --params-file "$mavlink_share/config/platform_config_file.yaml"
+          -p control_modes_file:="$mavlink_share/config/control_modes.yaml"
+          -p use_sim_time:=<%= use_sim_time %>
 
         # Mirror AS2's sensor topics while keeping the MAVROS sources for other consumers.
         # See: aerostack2_ws/src/as2_platform_mavlink/launch/mavros_launch.py
@@ -76,38 +107,6 @@ windows:
             -p use_sim_time:=<%= use_sim_time %>
         <% end %>
 
-        # BRIDGE: `/namespace/bridge/out/imu`
-        #  mavros/imu/data_raw uses the FLU (Forward-Left-Up) body frame convention
-        - ros2 run topic_tools relay mavros/imu/data_raw bridge/fmu/out/imu
-            --ros-args
-            -r __ns:=/<%= drone_namespace %>
-            -p use_sim_time:=<%= use_sim_time %>
-
-        # MAVROS already supplies local ENU pose and body FLU twist. AS2 owns TF.
-        - >-
-          ros2 run topic_tools transform
-          mavros/local_position/odom sensor_measurements/odom nav_msgs/msg/Odometry
-          "nav_msgs.msg.Odometry(
-          header=std_msgs.msg.Header(stamp=<%= mavros_stamp %>, frame_id='<%= drone_namespace %>/odom'),
-          child_frame_id='<%= drone_namespace %>/base_link',
-          pose=m.pose, twist=m.twist)"
-          --import rclpy nav_msgs nav_msgs.msg std_msgs std_msgs.msg
-          --wait-for-start --qos-profile sensor_data
-          --ros-args -r __ns:=/<%= drone_namespace %> -p use_sim_time:=<%= use_sim_time %>
-
-        # RViz AerialMap needs the namespaced body frame and the same clock as TF.
-        - >-
-          ros2 run topic_tools transform
-          mavros/global_position/global bridge/fmu/out/gps sensor_msgs/msg/NavSatFix
-          "sensor_msgs.msg.NavSatFix(
-          header=std_msgs.msg.Header(stamp=<%= mavros_stamp %>, frame_id='<%= drone_namespace %>/base_link'),
-          status=m.status, latitude=m.latitude, longitude=m.longitude, altitude=m.altitude,
-          position_covariance=m.position_covariance,
-          position_covariance_type=m.position_covariance_type)"
-          --import rclpy sensor_msgs sensor_msgs.msg std_msgs std_msgs.msg
-          --wait-for-start --qos-profile sensor_data
-          --ros-args -r __ns:=/<%= drone_namespace %> -p use_sim_time:=<%= use_sim_time %>
-
 #        # Reapply RAW_IMU at 200 Hz every 5 wall-clock seconds after QGC overrides.
 #        - >-
 #          ros2 service call /<%= drone_namespace %>/mavros/set_message_interval
@@ -116,79 +115,6 @@ windows:
 #          --rate 0.2
 
       <% elsif autopilot == "px4" %>
-        # BRIDGE: `bridge/out/imu`
-        # Convert PX4 integration VehicleImu to Imu; preserve sample timestamps and FRD axes. r
-        - >-
-          ros2 run topic_tools transform
-          fmu/out/vehicle_imu bridge/fmu/out/imu sensor_msgs/msg/Imu
-          "sensor_msgs.msg.Imu(
-          header=std_msgs.msg.Header(
-          stamp=builtin_interfaces.msg.Time(
-          sec=int(m.timestamp_sample // 1000000),
-          nanosec=int(m.timestamp_sample % 1000000) * 1000),
-          frame_id='imu'),
-          orientation=geometry_msgs.msg.Quaternion(w=1.0),
-          orientation_covariance=[-1.0] + [0.0] * 8,
-          angular_velocity=geometry_msgs.msg.Vector3(
-          x=float(m.delta_angle[0]) * 1e6 / m.delta_angle_dt,
-          y=float(m.delta_angle[1]) * 1e6 / m.delta_angle_dt,
-          z=float(m.delta_angle[2]) * 1e6 / m.delta_angle_dt),
-          linear_acceleration=geometry_msgs.msg.Vector3(
-          x=float(m.delta_velocity[0]) * 1e6 / m.delta_velocity_dt,
-          y=float(m.delta_velocity[1]) * 1e6 / m.delta_velocity_dt,
-          z=float(m.delta_velocity[2]) * 1e6 / m.delta_velocity_dt))"
-          --import sensor_msgs std_msgs geometry_msgs builtin_interfaces
-          std_msgs.msg geometry_msgs.msg builtin_interfaces.msg
-          --wait-for-start
-          --qos-profile sensor_data
-          --ros-args
-          -r __ns:=/<%= drone_namespace %>
-          -p use_sim_time:=<%= use_sim_time %>
-
-        # /fmu/out/vehicle_global_position -> px4_msgs/msg/VehicleGlobalPosition (fused with immu/baro)
-        # convert to sensor_msgs/NavSatFix
-        # Sea-level altitude       153.1600 m
-        # MISSED - Geoid correction         +25.4534 m
-        # MISSED - NavSatFix altitude       178.6134 m
-
-        - >-
-          ros2 run topic_tools transform
-          fmu/out/vehicle_global_position bridge/fmu/out/gps sensor_msgs/msg/NavSatFix
-          "sensor_msgs.msg.NavSatFix(
-          header=std_msgs.msg.Header(
-          stamp=builtin_interfaces.msg.Time(
-          sec=int(m.timestamp_sample // 1000000),
-          nanosec=int(m.timestamp_sample % 1000000) * 1000),
-          frame_id='<%= drone_namespace %>/base_link'),
-          status=sensor_msgs.msg.NavSatStatus(
-          status=(sensor_msgs.msg.NavSatStatus.STATUS_FIX
-          if m.lat_lon_valid and not m.dead_reckoning
-          else sensor_msgs.msg.NavSatStatus.STATUS_NO_FIX),
-          service=0),
-          latitude=float(m.lat) if m.lat_lon_valid else float('nan'),
-          longitude=float(m.lon) if m.lat_lon_valid else float('nan'),
-          altitude=(float(m.alt_ellipsoid)
-          if m.alt_valid and math.isfinite(m.alt_ellipsoid) else float('nan')),
-          position_covariance=(
-          [float(m.eph)**2, 0.0, 0.0,
-          0.0, float(m.eph)**2, 0.0,
-          0.0, 0.0, float(m.epv)**2]
-          if math.isfinite(m.eph) and m.eph >= 0.0
-          and math.isfinite(m.epv) and m.epv >= 0.0
-          else [0.0] * 9),
-          position_covariance_type=(
-          sensor_msgs.msg.NavSatFix.COVARIANCE_TYPE_APPROXIMATED
-          if math.isfinite(m.eph) and m.eph >= 0.0
-          and math.isfinite(m.epv) and m.epv >= 0.0
-          else sensor_msgs.msg.NavSatFix.COVARIANCE_TYPE_UNKNOWN))"
-          --import sensor_msgs sensor_msgs.msg std_msgs std_msgs.msg
-          builtin_interfaces builtin_interfaces.msg math
-          --wait-for-start
-          --qos-profile sensor_data
-          --ros-args
-          -r __ns:=/<%= drone_namespace %>
-          -p use_sim_time:=<%= use_sim_time %>
-
         - AEROSTACK2_SIMULATION_DRONE_ID=<%= drone_namespace %> ros2 launch as2_platform_pixhawk pixhawk_launch.py
             namespace:=<%= drone_namespace %>
             platform_config_file:="<%= platform_config_file %>"
@@ -220,7 +146,7 @@ windows:
         # Motion Controller
         - ros2 launch as2_motion_controller controller_launch.py
             namespace:=<%= drone_namespace %>
-            config_file:="config/config.yaml" %>
+            config_file:=config/config.yaml
             use_sim_time:=<%= use_sim_time %>
             plugin_name:=<%= motion_controller_plugin %>
             plugin_config_file:=config/<%= motion_controller_plugin %>.yaml
