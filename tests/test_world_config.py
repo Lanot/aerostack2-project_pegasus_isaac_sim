@@ -261,6 +261,9 @@ class WorldTests(unittest.TestCase):
                         self.assertFalse(tools)
                         continue
                     self.assertCountEqual([args[3:6] for args in tools], [
+                        ['relay', 'mavros/imu/data', 'sensor_measurements/imu'],
+                        ['relay', 'mavros/global_position/global', 'sensor_measurements/gps'],
+                        ['relay', 'mavros/battery', 'sensor_measurements/battery'],
                         ['relay', 'mavros/imu/data_raw', 'bridge/fmu/out/imu'],
                         ['transform', 'mavros/local_position/odom', 'sensor_measurements/odom'],
                         ['transform', 'mavros/global_position/global', 'bridge/fmu/out/gps'],

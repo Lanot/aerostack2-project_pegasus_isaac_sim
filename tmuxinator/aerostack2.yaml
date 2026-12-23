@@ -68,6 +68,14 @@ windows:
         - ros2 launch as2_platform_mavlink as2_platform_mavlink_launch.py
             namespace:=<%= drone_namespace.shellescape %>
 
+        # Mirror AS2's sensor topics while keeping the MAVROS sources for other consumers.
+        # See: aerostack2_ws/src/as2_platform_mavlink/launch/mavros_launch.py
+        <% {"imu/data" => "imu", "global_position/global" => "gps", "battery" => "battery"}.each do |source, sensor| %>
+        - ros2 run topic_tools relay mavros/<%= source %> sensor_measurements/<%= sensor %>
+            --ros-args -r __ns:=/<%= drone_namespace %> -r __node:=mavros_<%= sensor %>_relay
+            -p use_sim_time:=<%= use_sim_time %>
+        <% end %>
+
         # BRIDGE: `/namespace/bridge/out/imu`
         #  mavros/imu/data_raw uses the FLU (Forward-Left-Up) body frame convention
         - ros2 run topic_tools relay mavros/imu/data_raw bridge/fmu/out/imu
