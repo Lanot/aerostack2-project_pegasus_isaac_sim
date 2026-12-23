@@ -8,13 +8,18 @@
   <!-- video_relay is optional; the launcher warns and continues when unavailable. -->
 
   <exec_depend>as2_gazebo_assets</exec_depend>
+  <exec_depend>as2_msgs</exec_depend>
+  <exec_depend>as2_platform_mavlink</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
   <exec_depend>as2_visualization</exec_depend>
   <exec_depend>mavros</exec_depend>
+  <exec_depend>mavros_msgs</exec_depend>
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>rclpy</exec_depend>
   <exec_depend>px4_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>std_msgs</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
   <exec_depend>topic_tools</exec_depend>
   <exec_depend>tf2_ros</exec_depend>
   <exec_depend>python3-numpy</exec_depend>

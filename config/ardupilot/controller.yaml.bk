@@ -1,0 +1,7 @@
+/**:
+  controller_manager:
+    ros__parameters:
+      # Use the latest TF for body-frame keys between MAVROS odometry samples.
+      tf_timeout_threshold: 0.0
+      # Scope this to the manager. The PID plugin passes velocity through.
+      use_bypass: false

@@ -239,6 +239,22 @@ class WorldTests(unittest.TestCase):
                     commands = [cmd for cmd in panes if isinstance(cmd, str)]
                     drivers = [cmd for cmd in commands if 'as2_platform_pixhawk' in cmd]
                     self.assertEqual(len(drivers), int(autopilot == 'px4'))
+                    mavros = [shlex.split(cmd) for cmd in commands
+                              if cmd.startswith('ros2 launch mavros ') or ' mavros_launch.py' in cmd]
+                    platforms = [shlex.split(cmd) for cmd in commands
+                                 if ' as2_platform_mavlink_launch.py' in cmd]
+                    self.assertEqual(len(mavros), int(autopilot == 'ardupilot'))
+                    self.assertEqual(len(platforms), int(autopilot == 'ardupilot'))
+                    behaviors = next(w['behaviors']['panes'][0] for w in windows if 'behaviors' in w)
+                    for name in ('takeoff', 'land'):
+                        self.assertEqual(f'{name}_plugin_name:={name}_plugin_platform' in behaviors,
+                                         autopilot == 'ardupilot')
+                    if autopilot == 'ardupilot':
+                        self.assertEqual(mavros[0][:4], ['ros2', 'launch', 'mavros', 'apm.launch'])
+                        self.assertIn('namespace:=leader', mavros[0])
+                        self.assertIn('fcu_url:=udp://127.0.0.1:14621@', mavros[0])
+                        self.assertIn('tgt_system:=3', mavros[0])
+                        self.assertIn('namespace:=leader', platforms[0])
                     tools = [shlex.split(cmd) for cmd in commands
                              if cmd.startswith('ros2 run topic_tools') and 'mavros/' in cmd]
                     if autopilot == 'px4':

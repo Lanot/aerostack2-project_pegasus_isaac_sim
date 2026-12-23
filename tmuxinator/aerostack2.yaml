@@ -51,16 +51,22 @@ windows:
       <% if base_launch %>
         - set -o pipefail; PYTHONUNBUFFERED=1 <% if autopilot == "px4" && !px4_env_file.empty? %>bash scripts/with_px4_env.bash <%= px4_env_file.shellescape %> <% end %>bash launch_isaacsim.bash --autopilot=<%= autopilot.shellescape %> <% if autopilot == "px4" && !px4_env_file.empty? %>--px4-env-file <%= px4_env_file.shellescape %><% end %> <% if autopilot == "ardupilot" && !ardupilot_param_file.empty? %>--ardupilot-param-file <%= ardupilot_param_file.shellescape %><% end %> <% unless px4_dir.empty? %>--px4-dir <%= px4_dir.shellescape %> <% end %><% unless ardupilot_dir.empty? %>--ardupilot-dir <%= ardupilot_dir.shellescape %> <% end %><% if headless %>--headless <% end %><% if follow_camera == "true" %>--follow-camera <% elsif follow_camera == "false" %>--no-follow-camera <% end %><% unless follow_drone.empty? %>--follow-drone <%= follow_drone.shellescape %> <% end %>--config "<%= simulation_config_file %>"<% unless simulation_log_file.empty? %> 2>&1 | tee -a <%= simulation_log_file.shellescape %><% end %>
       <% end %>
+
       # One DDS agent serves all PX4 instances in this world.
       <% if micro_xrce_agent && autopilot == "px4" %>
         - MicroXRCEAgent udp4 -p 8888
       <% end %>
+
       # One autopilot IMU bridge per drone, including non-base swarm sessions.
       <% if autopilot == "ardupilot" %>
+        # MAVROS adds /mavros itself. Bind to this instance's MAVProxy output.
         - ros2 launch mavros apm.launch
             namespace:=<%= drone_namespace.shellescape %>
             fcu_url:="udp://127.0.0.1:<%= mavros_port %>@"
             tgt_system:=<%= mavros_system_id %>
+
+        - ros2 launch as2_platform_mavlink as2_platform_mavlink_launch.py
+            namespace:=<%= drone_namespace.shellescape %>
 
         # BRIDGE: `/namespace/bridge/out/imu`
         #  mavros/imu/data_raw uses the FLU (Forward-Left-Up) body frame convention
@@ -206,10 +212,11 @@ windows:
         # Motion Controller
         - ros2 launch as2_motion_controller controller_launch.py
             namespace:=<%= drone_namespace %>
-            config_file:=config/config.yaml
+            config_file:="config/config.yaml" %>
+            use_sim_time:=<%= use_sim_time %>
             plugin_name:=<%= motion_controller_plugin %>
             plugin_config_file:=config/<%= motion_controller_plugin %>.yaml
-
+  # config_file:=<%= autopilot == "ardupilot" ? "config/ardupilot/controller.yaml.bk" : "config/config.yaml" %>
   # Behaviors
   - behaviors:
       layout:
@@ -218,6 +225,7 @@ windows:
         - ros2 launch as2_behaviors_motion motion_behaviors_launch.py
             namespace:=<%= drone_namespace %>
             config_file:=config/config.yaml
+            <% if autopilot == "ardupilot" %>takeoff_plugin_name:=takeoff_plugin_platform land_plugin_name:=land_plugin_platform<% end %>
         # Trajectory Generation Behavior
         - ros2 launch as2_behaviors_trajectory_generation generate_polynomial_trajectory_behavior_launch.py
             namespace:=<%= drone_namespace %>

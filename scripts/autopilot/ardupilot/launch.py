@@ -7,8 +7,7 @@
 MAVLINK_BASE_PORT = 14600
 QGC_PORT = 14550
 # A separate receiver for MAVROS; Pegasus owns MAVLINK_BASE_PORT + instance * 10.
-# MAVLINK_BASE_PORT + 1
-MAVROS_BASE_PORT = 14601
+MAVROS_BASE_PORT = MAVLINK_BASE_PORT + 1
 
 
 def sitl_command(tool, parameter_file=None):
