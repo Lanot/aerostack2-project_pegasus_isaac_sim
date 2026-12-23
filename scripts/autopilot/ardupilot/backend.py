@@ -9,7 +9,7 @@ import subprocess
 
 from pegasus.simulator.logic.backends.ardupilot_mavlink_backend import ArduPilotMavlinkBackend
 from pegasus.simulator.logic.backends.tools.ardupilot_launch_tool import ArduPilotLaunchTool
-from .launch import sitl_command
+from .launch import sitl_command, sitl_message_intervals
 from .cleanup import PROJECT_ROOT, PROJECT_TAG, INSTANCE_TAG, MARKER, cleanup
 from scripts.autopilot.rangefinder import RangefinderMavlinkMixin
 
@@ -27,16 +27,9 @@ class ConfiguredLaunchTool(ArduPilotLaunchTool):
             'project': str(PROJECT_ROOT), 'instance': vehicle_id,
         }))
 
-        # message-intervals-chan0.txt is a configuration file used in ArduPilot to set custom telemetry streaming rates
-        # for individual MAVLink messages on the first MAVLink serial port (channel 0)
-        # It does not work well when QGC is connected, QGC resets FREQ to 2HZ
-        # QGC → Application Settings → Telemetry → Stream Rates
-        # 27 RAW_IMU 5ms 200 Hz       # Stream message 27 (RAW_IMU) every 5 milliseconds = 200 Hz
-        # 24 GPS_RAW_INT 200ms 5 Hz
-        # 33 GLOBAL_POSITION_INT 100ms 10 Hz
-        (Path(self.root_fs.name) / 'message-intervals-chan0.txt').write_text(
-            (PROJECT_ROOT/'config'/'ardupilot'/'message-intervals-chan0.txt').read_text(encoding='ascii'),
-            encoding='ascii',
+        intervals = PROJECT_ROOT / 'config' / 'ardupilot' / 'message-intervals-chan0.txt'
+        (Path(self.root_fs.name) / intervals.name).write_text(
+            sitl_message_intervals(intervals.read_text(encoding='ascii')), encoding='ascii',
         )
 
     def kill_ardupilot(self):

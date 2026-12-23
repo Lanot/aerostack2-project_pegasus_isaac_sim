@@ -10,6 +10,22 @@ QGC_PORT = 14550
 MAVROS_BASE_PORT = MAVLINK_BASE_PORT + 1
 
 
+def sitl_message_intervals(config):
+    """Emit only numeric pairs. ArduPilot 4.6 parses '# text' as '0 0', disabling HEARTBEAT."""
+    rows = []
+    for number, line in enumerate(config.splitlines(), 1):
+        fields = line.partition('#')[0].split()
+        if not fields:
+            continue
+        if len(fields) != 2 or not all(field.isdecimal() for field in fields):
+            raise ValueError(f'Invalid MAVLink message interval on line {number}: {line}')
+        message_id, interval_ms = map(int, fields)
+        if message_id > 0xffffff or interval_ms > 65535 or (message_id == 0 and interval_ms == 0):
+            raise ValueError(f'Invalid MAVLink message interval on line {number}: {line}')
+        rows.append(f'{message_id} {interval_ms}\n')
+    return ''.join(rows)
+
+
 def sitl_command(tool, parameter_file=None):
     command = [
         'python3', f'{tool.ardupilot_dir}/Tools/autotest/sim_vehicle.py',
