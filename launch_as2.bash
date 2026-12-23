@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# SETUP PYTHON FILES OVERRIDES
+export PYTHONPATH="$AEROSTACK2_WS/src/aerostack2_overrides:$PYTHONPATH"
+
+
 usage() {
     echo "  options:"
     echo "      --follow-camera / --no-follow-camera: override world camera setting"
