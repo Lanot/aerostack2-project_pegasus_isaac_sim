@@ -1,5 +1,31 @@
-27 5
+# Attitude and localization (20 Hz)
+30 50
+31 50
+32 50
+33 50
+
+# GPS (5 Hz)
 24 200
-33 100
-1 1000
+
+# IMU RAW (200 Hz)
+27 5
+
+# IMU (20 Hz)
+105 50
+
+# System status (2 Hz)
+1 500
+147 500
+
+# VFR_HUD (1 HZ)
 74 1000
+
+# Extended vehicle state (5 Hz)
+245 200
+
+# RC and actuator feedback (5 Hz)
+65 200
+36 200
+
+# Navigation and flight diagnostics (5 Hz)
+62 200

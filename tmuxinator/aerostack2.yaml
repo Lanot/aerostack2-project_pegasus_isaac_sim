@@ -97,6 +97,7 @@ windows:
           -r mavros/local_position/odom:=simulation/odom
           --params-file "$mavlink_share/config/platform_config_file.yaml"
           -p control_modes_file:="$mavlink_share/config/control_modes.yaml"
+          -p arducopter:=true -p takeoff_height:=2.0
           -p use_sim_time:=<%= use_sim_time %>
 
         # Mirror AS2's sensor topics while keeping the MAVROS sources for other consumers.
@@ -159,7 +160,7 @@ windows:
         - ros2 launch as2_behaviors_motion motion_behaviors_launch.py
             namespace:=<%= drone_namespace %>
             config_file:=config/config.yaml
-            <% if autopilot == "ardupilot" %>takeoff_plugin_name:=takeoff_plugin_platform land_plugin_name:=land_plugin_platform<% end %>
+            <% if autopilot == "ardupilot" %>takeoff_plugin_name:=takeoff_plugin_platform land_plugin_name:=land_plugin_speed<% end %>
         # Trajectory Generation Behavior
         - ros2 launch as2_behaviors_trajectory_generation generate_polynomial_trajectory_behavior_launch.py
             namespace:=<%= drone_namespace %>

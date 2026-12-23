@@ -18,19 +18,19 @@ SCHED_LOOP_RATE 250
 # MAVLink rangefinder from Isaac Sim collision geometry (replaces fake sonar).
 # Match the rangefinder payload's limits and mounting position in the world YAML.
 # Body FRD: forward, right, down; YAML uses FLU: forward, left, up.
-RNGFND1_TYPE 10
-RNGFND1_ORIENT 25
+#RNGFND1_TYPE 10
+#RNGFND1_ORIENT 25
 
 # min 0.05 m, max 40 m
-RNGFND1_MIN_CM 5
-RNGFND1_MAX_CM 4000
+#RNGFND1_MIN_CM 5
+#RNGFND1_MAX_CM 4000
 
-RNGFND1_POS_X 0
-RNGFND1_POS_Y 0
-RNGFND1_POS_Z 0.1
+#RNGFND1_POS_X 0
+#RNGFND1_POS_Y 0
+#RNGFND1_POS_Z 0.1
 # ArduPilot 4.7+: replace MIN_CM/MAX_CM above with MIN 0.05 / MAX 40 (meters).
 # Set RNGFND1_TYPE to 0 here when running a world without a rangefinder payload.
-WPNAV_RFND_USE 0
+#WPNAV_RFND_USE 0
 # ---------------------------------------------------------------------------------------- #
 
 
