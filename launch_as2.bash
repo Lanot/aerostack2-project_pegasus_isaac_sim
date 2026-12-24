@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # SETUP PYTHON FILES OVERRIDES
-export PYTHONPATH="$AEROSTACK2_WS/src/aerostack2_overrides:$PYTHONPATH"
+#export PYTHONPATH="$AEROSTACK2_WS/src/aerostack2_overrides:$PYTHONPATH"
 
 
 usage() {
