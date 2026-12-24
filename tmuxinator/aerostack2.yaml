@@ -103,6 +103,7 @@ windows:
           -r mavros/setpoint_velocity/cmd_vel:=platform/unused/cmd_vel
           -r mavros/setpoint_position/local:=platform/unused/position
           -p use_sim_time:=<%= use_sim_time %>
+          -p offboard_mode_name:=GUIDED
 
         # Mirror AS2's sensor topics while keeping the MAVROS sources for other consumers.
         # See: aerostack2_ws/src/as2_platform_mavlink/launch/mavros_launch.py
