@@ -16,6 +16,7 @@ SCHED_LOOP_RATE 250
 
 ARMING_CHECK -1
 DISARM_DELAY 2
+MOT_THST_HOVER 0.4
 
 # ---------------------------------------------------------------------------------------- #
 # MAVLink rangefinder from Isaac Sim collision geometry (replaces fake sonar).
