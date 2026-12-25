@@ -14,6 +14,9 @@ FRAME_TYPE	1
 # SCHED_LOOP_RATE 125
 SCHED_LOOP_RATE 250
 
+ARMING_CHECK -1
+DISARM_DELAY 2
+
 # ---------------------------------------------------------------------------------------- #
 # MAVLink rangefinder from Isaac Sim collision geometry (replaces fake sonar).
 # Match the rangefinder payload's limits and mounting position in the world YAML.
